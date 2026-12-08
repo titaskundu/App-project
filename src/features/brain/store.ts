@@ -3,8 +3,9 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { K_CALIBRATION, updateRatings, type Ratings } from './rating';
+import { afterAnswer, dropReview, type ReviewItem } from './review';
 import { BANK_DAILY_CAP } from './toll';
-import type { AnswerRecord, Area } from './types';
+import type { AnswerRecord, Area, Question } from './types';
 
 /** Local date "YYYY-MM-DD", so daily things reset at the user's midnight. */
 export function todayKey(d = new Date()): string {
@@ -33,9 +34,16 @@ type BrainState = {
   calibrated: boolean;
   /** Fast answers so far (become Sparks in Phase 5). */
   fastAnswers: number;
+  /** Answers ever given (the mistake-review clock). */
+  answered: number;
+  /** Mistakes waiting to come back (review.ts). */
+  review: ReviewItem[];
 
   setAreas: (areas: Area[]) => void;
-  recordAnswer: (a: AnswerRecord, calibration?: boolean) => void;
+  /** Records an answer: ratings, recently seen, and mistake review (not in calibration). */
+  recordAnswer: (a: AnswerRecord, q: Question, calibration?: boolean) => void;
+  /** Stops a question from coming back for review (it was reported). */
+  forgetReview: (questionId: string) => void;
   setCalibrated: () => void;
   /** Adds earned minutes (respects the daily cap); returns how many were added. */
   bankAdd: (minutes: number) => number;
@@ -44,7 +52,15 @@ type BrainState = {
   /** Banked minutes available right now (after the midnight reset). */
   bankAvailable: () => number;
   /** Replace progress with a backup (new phone). Today's bank is kept. */
-  restore: (b: { areas: Area[]; ratings: Ratings; calibrated: boolean; fastAnswers: number; seen: string[] }) => void;
+  restore: (b: {
+    areas: Area[];
+    ratings: Ratings;
+    calibrated: boolean;
+    fastAnswers: number;
+    seen: string[];
+    answered?: number;
+    review?: ReviewItem[];
+  }) => void;
   /** Start over ("Delete my data"). */
   resetProgress: () => void;
 };
@@ -67,15 +83,24 @@ export const useBrain = create<BrainState>()(
       bank: { day: todayKey(), minutes: 0, earnedToday: 0 },
       calibrated: false,
       fastAnswers: 0,
+      answered: 0,
+      review: [],
 
       setAreas: (areas) => set({ areas }),
 
-      recordAnswer: (a, calibration = false) =>
-        set((s) => ({
-          ratings: updateRatings(s.ratings, a, calibration ? K_CALIBRATION : undefined),
-          seen: a.area === 'math' || a.area === 'logic' ? s.seen : [...s.seen.filter((id) => id !== a.questionId), a.questionId].slice(-SEEN_KEEP),
-          fastAnswers: s.fastAnswers + (a.correct && a.fast ? 1 : 0),
-        })),
+      recordAnswer: (a, q, calibration = false) =>
+        set((s) => {
+          const answered = s.answered + 1;
+          return {
+            ratings: updateRatings(s.ratings, a, calibration ? K_CALIBRATION : undefined),
+            seen: a.area === 'math' || a.area === 'logic' ? s.seen : [...s.seen.filter((id) => id !== a.questionId), a.questionId].slice(-SEEN_KEEP),
+            fastAnswers: s.fastAnswers + (a.correct && a.fast ? 1 : 0),
+            answered,
+            review: calibration ? s.review : afterAnswer(s.review, q, a.correct, answered),
+          };
+        }),
+
+      forgetReview: (questionId) => set((s) => ({ review: dropReview(s.review, questionId) })),
 
       setCalibrated: () => set({ calibrated: true }),
 
@@ -96,7 +121,15 @@ export const useBrain = create<BrainState>()(
       bankAvailable: () => freshBank(get().bank).minutes,
 
       restore: (b) =>
-        set({ areas: b.areas, ratings: b.ratings, calibrated: b.calibrated, fastAnswers: b.fastAnswers, seen: b.seen }),
+        set({
+          areas: b.areas,
+          ratings: b.ratings,
+          calibrated: b.calibrated,
+          fastAnswers: b.fastAnswers,
+          seen: b.seen,
+          answered: b.answered ?? 0,
+          review: b.review ?? [],
+        }),
 
       resetProgress: () =>
         set({
@@ -105,6 +138,8 @@ export const useBrain = create<BrainState>()(
           seen: [],
           calibrated: false,
           fastAnswers: 0,
+          answered: 0,
+          review: [],
           bank: { day: todayKey(), minutes: 0, earnedToday: 0 },
         }),
     }),
@@ -124,6 +159,8 @@ export const useBrain = create<BrainState>()(
         bank: s.bank,
         calibrated: s.calibrated,
         fastAnswers: s.fastAnswers,
+        answered: s.answered,
+        review: s.review,
       }),
     }
   )

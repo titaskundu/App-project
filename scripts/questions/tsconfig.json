@@ -1,0 +1,14 @@
+{
+  // Type-check the question tool on its own: npx tsc -p scripts/questions
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "files": ["qs.mts"]
+}

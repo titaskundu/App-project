@@ -98,6 +98,7 @@ class BlockerService : AccessibilityService() {
   override fun onServiceConnected() {
     super.onServiceConnected()
     running = true
+    ShortFormRules.load(this)
     worker = HandlerThread("MmsBlocker").apply { start() }
     bg = Handler(worker.looper)
     // Popup buttons are tapped on the main thread; hand the work to the blocker's thread.

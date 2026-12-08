@@ -1,0 +1,30 @@
+[
+  {
+    "id": "words-b001-0045",
+    "subskill": "spelling",
+    "difficulty": 3,
+    "prompt": "Which word is spelled correctly?",
+    "answer": "Calendar",
+    "wrong": [
+      "Calender",
+      "Calandar",
+      "Callendar"
+    ],
+    "explanation": "Calendar ends in “-dar”.",
+    "checker": "?"
+  },
+  {
+    "id": "words-b001-0062",
+    "subskill": "odd-word",
+    "difficulty": 5,
+    "prompt": "Which word is the odd one out?",
+    "answer": "Mercury",
+    "wrong": [
+      "Iron",
+      "Copper",
+      "Gold"
+    ],
+    "explanation": "Mercury is liquid at room temperature; the other metals are solid.",
+    "checker": "?"
+  }
+]

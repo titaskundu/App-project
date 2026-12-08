@@ -57,3 +57,6 @@ stitch_app_ui_redesign.zip
 
 # Supabase CLI local cache
 supabase/.temp/
+
+# Question bank scratch files (blind copies, checker answers, retired list)
+content/questions/.work/

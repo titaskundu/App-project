@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { refreshQuestionBanks } from '@/features/questions/download';
+import { bankSource, noteQuestionShown, rotateBanks } from '@/features/questions/source';
+
 import { saveAnswer, type SessionMode } from './history';
 import { createRng, type Rng } from './random';
+import { ratingKeys, START_RATING } from './rating';
 import { nextQuestion } from './select';
 import { useBrain } from './store';
 import { CALIBRATION_SECONDS, isFast, MAX_EXTRA_QUESTIONS, timeLimitSeconds } from './toll';
@@ -34,12 +38,28 @@ type SessionContext = {
   seen: Set<string>;
   startedAt: number;
   sessionStart: number;
+  /** The question shown last (never repeated straight away, even for mistake review). */
+  lastId: string | null;
+  /** Calibration measures level only: no mistake review there. */
+  review: boolean;
 };
 
 function pickQuestion(ctx: SessionContext, bump: number): Question {
-  const { areas, ratings } = useBrain.getState();
-  const q = nextQuestion({ areas, ratings, bump, seen: ctx.seen, rng: ctx.rng });
+  const { areas, ratings, review, answered } = useBrain.getState();
+  const q = nextQuestion({
+    areas,
+    ratings,
+    bump,
+    seen: ctx.seen,
+    rng: ctx.rng,
+    source: bankSource,
+    review: ctx.review ? review : [],
+    answered,
+    skipReview: new Set(ctx.lastId ? [ctx.lastId] : []),
+  });
   ctx.seen.add(q.id);
+  ctx.lastId = q.id;
+  noteQuestionShown(q.area, q.id);
   ctx.startedAt = Date.now();
   // Dev builds only: lets automated device tests know the right answer (adb logcat -s ReactNativeJS).
   if (__DEV__) console.log(`[brain-q] ${q.id} type=${q.type} answer=${q.answer} options=${JSON.stringify(q.options ?? [])}`);
@@ -49,11 +69,16 @@ function pickQuestion(ctx: SessionContext, bump: number): Question {
 export function useBrainSession({ mode, required, bump }: Options) {
   // One-time setup: random generator, recently seen questions, clocks and the first question.
   const [init] = useState(() => {
+    const { areas, ratings } = useBrain.getState();
+    // Swap in an already-downloaded batch if the current one is used up (works offline).
+    rotateBanks(areas, (a) => ratings[a] ?? START_RATING);
     const ctx: SessionContext = {
       rng: createRng(Date.now() & 0x7fffffff),
       seen: new Set(useBrain.getState().seen),
       startedAt: 0,
       sessionStart: Date.now(),
+      lastId: null,
+      review: mode !== 'calibration',
     };
     return { ctx, first: pickQuestion(ctx, bump) };
   });
@@ -78,6 +103,8 @@ export function useBrainSession({ mode, required, bump }: Options) {
       if (phase !== 'question') return;
       const ms = Date.now() - ctx.startedAt;
       const correct = isCorrect(question, answer);
+      const { ratings } = useBrain.getState();
+      const [areaKey, subKey] = ratingKeys(question.area, question.subskill);
       const record: AnswerRecord = {
         questionId: question.id,
         area: question.area,
@@ -86,8 +113,10 @@ export function useBrainSession({ mode, required, bump }: Options) {
         correct,
         ms: answer === null ? limit * 1000 : ms,
         fast: correct && isFast(ms, limit),
+        rating: ratings[subKey] ?? ratings[areaKey] ?? START_RATING,
+        ...(question.type === 'mcq' && answer !== null ? { choice: answer } : {}),
       };
-      useBrain.getState().recordAnswer(record, mode === 'calibration');
+      useBrain.getState().recordAnswer(record, question, mode === 'calibration');
       saveAnswer(record, mode);
       setGiven(answer);
       setTimedOut(answer === null);
@@ -131,8 +160,11 @@ export function useBrainSession({ mode, required, bump }: Options) {
         : extraMode
           ? extra.length >= MAX_EXTRA_QUESTIONS
           : answers.length >= required;
-    if (done) setPhase('result');
-    else ask();
+    if (done) {
+      setPhase('result');
+      // Top up question batches in the background (no-op offline or when nothing is needed).
+      void refreshQuestionBanks();
+    } else ask();
   }, [mode, calibrationLeft, extraMode, extra.length, answers.length, required, ask]);
 
   /** "Keep going": extra questions after passing, each right one adds bonus minutes. */

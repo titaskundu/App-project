@@ -1,0 +1,800 @@
+{
+  "batch": "words-b001",
+  "area": "words",
+  "questions": [
+    {
+      "id": "words-b001-0001",
+      "subskill": "synonyms",
+      "difficulty": 1,
+      "prompt": "Which word means the same as “small”?",
+      "answer": "Little",
+      "wrong": [
+        "Huge",
+        "Loud",
+        "Bright"
+      ],
+      "explanation": "“Small” and “little” both mean not big."
+    },
+    {
+      "id": "words-b001-0002",
+      "subskill": "synonyms",
+      "difficulty": 1,
+      "prompt": "Which word means the same as “quiet”?",
+      "answer": "Silent",
+      "wrong": [
+        "Noisy",
+        "Bright",
+        "Angry"
+      ],
+      "explanation": "Quiet and silent both mean making little or no sound."
+    },
+    {
+      "id": "words-b001-0003",
+      "subskill": "synonyms",
+      "difficulty": 2,
+      "prompt": "Which word means the same as “brave”?",
+      "answer": "Courageous",
+      "wrong": [
+        "Afraid",
+        "Lazy",
+        "Polite"
+      ],
+      "explanation": "A brave person is courageous."
+    },
+    {
+      "id": "words-b001-0004",
+      "subskill": "synonyms",
+      "difficulty": 2,
+      "prompt": "Which word means the same as “difficult”?",
+      "answer": "Hard",
+      "wrong": [
+        "Easy",
+        "Soft",
+        "Gentle"
+      ],
+      "explanation": "Difficult means hard to do."
+    },
+    {
+      "id": "words-b001-0005",
+      "subskill": "synonyms",
+      "difficulty": 2,
+      "prompt": "Which word means the same as “angry”?",
+      "answer": "Furious",
+      "wrong": [
+        "Calm",
+        "Sleepy",
+        "Cheerful"
+      ],
+      "explanation": "Furious means very angry."
+    },
+    {
+      "id": "words-b001-0006",
+      "subskill": "synonyms",
+      "difficulty": 3,
+      "prompt": "Which word means the same as “abundant”?",
+      "answer": "Plentiful",
+      "wrong": [
+        "Scarce",
+        "Tiny",
+        "Empty"
+      ],
+      "explanation": "Abundant means existing in large amounts."
+    },
+    {
+      "id": "words-b001-0007",
+      "subskill": "synonyms",
+      "difficulty": 3,
+      "prompt": "Which word means the same as “vacant”?",
+      "answer": "Empty",
+      "wrong": [
+        "Crowded",
+        "Locked",
+        "Expensive"
+      ],
+      "explanation": "A vacant room has no one in it."
+    },
+    {
+      "id": "words-b001-0008",
+      "subskill": "synonyms",
+      "difficulty": 3,
+      "prompt": "Which word means the same as “tranquil”?",
+      "answer": "Peaceful",
+      "wrong": [
+        "Noisy",
+        "Busy",
+        "Tense"
+      ],
+      "explanation": "Tranquil means calm and peaceful."
+    },
+    {
+      "id": "words-b001-0009",
+      "subskill": "synonyms",
+      "difficulty": 4,
+      "prompt": "Which word means the same as “diligent”?",
+      "answer": "Hard-working",
+      "wrong": [
+        "Lazy",
+        "Forgetful",
+        "Careless"
+      ],
+      "explanation": "A diligent person works hard and carefully."
+    },
+    {
+      "id": "words-b001-0010",
+      "subskill": "synonyms",
+      "difficulty": 4,
+      "prompt": "Which word means the same as “astute”?",
+      "answer": "Shrewd",
+      "wrong": [
+        "Foolish",
+        "Clumsy",
+        "Lazy"
+      ],
+      "explanation": "Astute means quick to see how to gain an advantage."
+    },
+    {
+      "id": "words-b001-0011",
+      "subskill": "synonyms",
+      "difficulty": 5,
+      "prompt": "Which word means the same as “loquacious”?",
+      "answer": "Talkative",
+      "wrong": [
+        "Silent",
+        "Clumsy",
+        "Grumpy"
+      ],
+      "explanation": "A loquacious person talks a lot."
+    },
+    {
+      "id": "words-b001-0012",
+      "subskill": "synonyms",
+      "difficulty": 5,
+      "prompt": "Which word means the same as “laconic”?",
+      "answer": "Using few words",
+      "wrong": [
+        "Very wordy",
+        "Very loud",
+        "Very slow"
+      ],
+      "explanation": "A laconic reply is short and to the point."
+    },
+    {
+      "id": "words-b001-0013",
+      "subskill": "synonyms",
+      "difficulty": 5,
+      "prompt": "Which word means the same as “sycophant”?",
+      "answer": "Flatterer",
+      "wrong": [
+        "Critic",
+        "Leader",
+        "Stranger"
+      ],
+      "explanation": "A sycophant flatters powerful people to gain favour."
+    },
+    {
+      "id": "words-b001-0014",
+      "subskill": "antonyms",
+      "difficulty": 1,
+      "prompt": "What is the opposite of “full”?",
+      "answer": "Empty",
+      "wrong": [
+        "Heavy",
+        "Round",
+        "Big"
+      ],
+      "explanation": "Full and empty are opposites."
+    },
+    {
+      "id": "words-b001-0015",
+      "subskill": "antonyms",
+      "difficulty": 1,
+      "prompt": "What is the opposite of “early”?",
+      "answer": "Late",
+      "wrong": [
+        "Soon",
+        "First",
+        "Quick"
+      ],
+      "explanation": "Early and late are opposites."
+    },
+    {
+      "id": "words-b001-0016",
+      "subskill": "antonyms",
+      "difficulty": 2,
+      "prompt": "What is the opposite of “ancient”?",
+      "answer": "Modern",
+      "wrong": [
+        "Old",
+        "Historic",
+        "Broken"
+      ],
+      "explanation": "Ancient means very old; modern means of the present."
+    },
+    {
+      "id": "words-b001-0017",
+      "subskill": "antonyms",
+      "difficulty": 2,
+      "prompt": "What is the opposite of “victory”?",
+      "answer": "Defeat",
+      "wrong": [
+        "Win",
+        "Success",
+        "Prize"
+      ],
+      "explanation": "A victory is a win; a defeat is a loss."
+    },
+    {
+      "id": "words-b001-0018",
+      "subskill": "antonyms",
+      "difficulty": 2,
+      "prompt": "What is the opposite of “accept”?",
+      "answer": "Refuse",
+      "wrong": [
+        "Receive",
+        "Take",
+        "Agree"
+      ],
+      "explanation": "To refuse is to not accept."
+    },
+    {
+      "id": "words-b001-0019",
+      "subskill": "antonyms",
+      "difficulty": 3,
+      "prompt": "What is the opposite of “expand”?",
+      "answer": "Contract",
+      "wrong": [
+        "Grow",
+        "Increase",
+        "Spread"
+      ],
+      "explanation": "Expand means get bigger; contract means get smaller."
+    },
+    {
+      "id": "words-b001-0020",
+      "subskill": "antonyms",
+      "difficulty": 3,
+      "prompt": "What is the opposite of “permanent”?",
+      "answer": "Temporary",
+      "wrong": [
+        "Lasting",
+        "Fixed",
+        "Stable"
+      ],
+      "explanation": "Permanent lasts forever; temporary lasts a short time."
+    },
+    {
+      "id": "words-b001-0021",
+      "subskill": "antonyms",
+      "difficulty": 3,
+      "prompt": "What is the opposite of “optimistic”?",
+      "answer": "Pessimistic",
+      "wrong": [
+        "Hopeful",
+        "Cheerful",
+        "Positive"
+      ],
+      "explanation": "Optimists expect the best; pessimists expect the worst."
+    },
+    {
+      "id": "words-b001-0022",
+      "subskill": "antonyms",
+      "difficulty": 4,
+      "prompt": "What is the opposite of “transparent”?",
+      "answer": "Opaque",
+      "wrong": [
+        "Clear",
+        "See-through",
+        "Bright"
+      ],
+      "explanation": "Light passes through transparent things, not opaque ones."
+    },
+    {
+      "id": "words-b001-0023",
+      "subskill": "antonyms",
+      "difficulty": 4,
+      "prompt": "What is the opposite of “conceal”?",
+      "answer": "Reveal",
+      "wrong": [
+        "Hide",
+        "Cover",
+        "Bury"
+      ],
+      "explanation": "To conceal is to hide; to reveal is to show."
+    },
+    {
+      "id": "words-b001-0024",
+      "subskill": "antonyms",
+      "difficulty": 4,
+      "prompt": "What is the opposite of “generous”?",
+      "answer": "Stingy",
+      "wrong": [
+        "Kind",
+        "Giving",
+        "Wealthy"
+      ],
+      "explanation": "A stingy person doesn’t like to give or spend."
+    },
+    {
+      "id": "words-b001-0025",
+      "subskill": "antonyms",
+      "difficulty": 5,
+      "prompt": "What is the opposite of “benign”?",
+      "answer": "Harmful",
+      "wrong": [
+        "Gentle",
+        "Mild",
+        "Kind"
+      ],
+      "explanation": "Benign means harmless; its opposite is harmful (malignant)."
+    },
+    {
+      "id": "words-b001-0026",
+      "subskill": "antonyms",
+      "difficulty": 5,
+      "prompt": "What is the opposite of “frugal”?",
+      "answer": "Wasteful",
+      "wrong": [
+        "Thrifty",
+        "Careful",
+        "Economical"
+      ],
+      "explanation": "Frugal means careful with money; wasteful is the opposite."
+    },
+    {
+      "id": "words-b001-0027",
+      "subskill": "antonyms",
+      "difficulty": 5,
+      "prompt": "What is the opposite of “zenith”?",
+      "answer": "Nadir",
+      "wrong": [
+        "Peak",
+        "Summit",
+        "Apex"
+      ],
+      "explanation": "The zenith is the highest point; the nadir the lowest."
+    },
+    {
+      "id": "words-b001-0028",
+      "subskill": "meanings",
+      "difficulty": 1,
+      "prompt": "What does “hilarious” mean?",
+      "answer": "Very funny",
+      "wrong": [
+        "Very sad",
+        "Very scary",
+        "Very boring"
+      ],
+      "explanation": "Something hilarious makes you laugh a lot."
+    },
+    {
+      "id": "words-b001-0029",
+      "subskill": "meanings",
+      "difficulty": 2,
+      "prompt": "What does “fatigue” mean?",
+      "answer": "Tiredness",
+      "wrong": [
+        "Hunger",
+        "Anger",
+        "Fear"
+      ],
+      "explanation": "Fatigue is extreme tiredness."
+    },
+    {
+      "id": "words-b001-0030",
+      "subskill": "meanings",
+      "difficulty": 2,
+      "prompt": "What does “cautious” mean?",
+      "answer": "Careful to avoid danger",
+      "wrong": [
+        "Fearless",
+        "Very fast",
+        "Very loud"
+      ],
+      "explanation": "A cautious person avoids risks."
+    },
+    {
+      "id": "words-b001-0031",
+      "subskill": "meanings",
+      "difficulty": 3,
+      "prompt": "What does “unanimous” mean?",
+      "answer": "Agreed by everyone",
+      "wrong": [
+        "Agreed by most",
+        "Without a name",
+        "Done alone"
+      ],
+      "explanation": "A unanimous vote has no one against it."
+    },
+    {
+      "id": "words-b001-0032",
+      "subskill": "meanings",
+      "difficulty": 3,
+      "prompt": "What does “nocturnal” mean?",
+      "answer": "Active at night",
+      "wrong": [
+        "Active by day",
+        "Living in water",
+        "Eating only plants"
+      ],
+      "explanation": "Owls and bats are nocturnal animals."
+    },
+    {
+      "id": "words-b001-0033",
+      "subskill": "meanings",
+      "difficulty": 3,
+      "prompt": "What does “inevitable” mean?",
+      "answer": "Certain to happen",
+      "wrong": [
+        "Unlikely to happen",
+        "Easy to avoid",
+        "Already over"
+      ],
+      "explanation": "Something inevitable can’t be avoided."
+    },
+    {
+      "id": "words-b001-0034",
+      "subskill": "meanings",
+      "difficulty": 3,
+      "prompt": "What does “resilient” mean?",
+      "answer": "Able to recover quickly",
+      "wrong": [
+        "Easily broken",
+        "Very stubborn",
+        "Always tired"
+      ],
+      "explanation": "Resilient people bounce back from difficulties."
+    },
+    {
+      "id": "words-b001-0035",
+      "subskill": "meanings",
+      "difficulty": 4,
+      "prompt": "What does “eloquent” mean?",
+      "answer": "Fluent and persuasive",
+      "wrong": [
+        "Silent and shy",
+        "Rude and loud",
+        "Slow and dull"
+      ],
+      "explanation": "An eloquent speaker uses words well."
+    },
+    {
+      "id": "words-b001-0036",
+      "subskill": "meanings",
+      "difficulty": 4,
+      "prompt": "What does “magnanimous” mean?",
+      "answer": "Generous and forgiving",
+      "wrong": [
+        "Very large",
+        "Easily angered",
+        "Very wealthy"
+      ],
+      "explanation": "A magnanimous winner is kind to the loser."
+    },
+    {
+      "id": "words-b001-0037",
+      "subskill": "meanings",
+      "difficulty": 5,
+      "prompt": "What does “esoteric” mean?",
+      "answer": "Understood by only a few",
+      "wrong": [
+        "Known to everyone",
+        "Very old",
+        "Easy to learn"
+      ],
+      "explanation": "Esoteric knowledge belongs to a small group."
+    },
+    {
+      "id": "words-b001-0038",
+      "subskill": "meanings",
+      "difficulty": 5,
+      "prompt": "What does “obfuscate” mean?",
+      "answer": "To make unclear",
+      "wrong": [
+        "To explain simply",
+        "To speed up",
+        "To repair"
+      ],
+      "explanation": "To obfuscate is to make something harder to understand."
+    },
+    {
+      "id": "words-b001-0039",
+      "subskill": "meanings",
+      "difficulty": 5,
+      "prompt": "What does “sanguine” mean?",
+      "answer": "Optimistic",
+      "wrong": [
+        "Gloomy",
+        "Furious",
+        "Sleepy"
+      ],
+      "explanation": "A sanguine person is hopeful, even in a bad situation."
+    },
+    {
+      "id": "words-b001-0040",
+      "subskill": "spelling",
+      "difficulty": 1,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "School",
+      "wrong": [
+        "Skool",
+        "Schol",
+        "Shcool"
+      ],
+      "explanation": "School has a silent “h” after the “c”."
+    },
+    {
+      "id": "words-b001-0041",
+      "subskill": "spelling",
+      "difficulty": 2,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Beautiful",
+      "wrong": [
+        "Beautifull",
+        "Beatiful",
+        "Beutiful"
+      ],
+      "explanation": "Beautiful: “beau” + “ti” + “ful” (one l)."
+    },
+    {
+      "id": "words-b001-0042",
+      "subskill": "spelling",
+      "difficulty": 2,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Tomorrow",
+      "wrong": [
+        "Tommorow",
+        "Tomorow",
+        "Tommorrow"
+      ],
+      "explanation": "Tomorrow has one m and two r’s."
+    },
+    {
+      "id": "words-b001-0043",
+      "subskill": "spelling",
+      "difficulty": 2,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Different",
+      "wrong": [
+        "Diffrent",
+        "Diferent",
+        "Differant"
+      ],
+      "explanation": "Different has two f’s and ends in “-ent”."
+    },
+    {
+      "id": "words-b001-0044",
+      "subskill": "spelling",
+      "difficulty": 3,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Rhythm",
+      "wrong": [
+        "Rythm",
+        "Rhythym",
+        "Rhytm"
+      ],
+      "explanation": "Rhythm has no vowels except “y”: r-h-y-t-h-m."
+    },
+    {
+      "id": "words-b001-0046",
+      "subskill": "spelling",
+      "difficulty": 4,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Questionnaire",
+      "wrong": [
+        "Questionaire",
+        "Questionnare",
+        "Questionairre"
+      ],
+      "explanation": "Questionnaire has a double n."
+    },
+    {
+      "id": "words-b001-0047",
+      "subskill": "spelling",
+      "difficulty": 4,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Mischievous",
+      "wrong": [
+        "Mischievious",
+        "Mischevous",
+        "Mischeivous"
+      ],
+      "explanation": "Mischievous has three syllables: mis-chie-vous."
+    },
+    {
+      "id": "words-b001-0048",
+      "subskill": "spelling",
+      "difficulty": 4,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Occurrence",
+      "wrong": [
+        "Occurence",
+        "Ocurrence",
+        "Occurrance"
+      ],
+      "explanation": "Occurrence: double c, double r, ends in “-ence”."
+    },
+    {
+      "id": "words-b001-0049",
+      "subskill": "spelling",
+      "difficulty": 5,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Liaison",
+      "wrong": [
+        "Liason",
+        "Liaision",
+        "Laison"
+      ],
+      "explanation": "Liaison has an “i” on both sides of the “a”."
+    },
+    {
+      "id": "words-b001-0050",
+      "subskill": "spelling",
+      "difficulty": 5,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Pharaoh",
+      "wrong": [
+        "Pharoah",
+        "Pharao",
+        "Pharroah"
+      ],
+      "explanation": "Pharaoh ends in “-aoh”."
+    },
+    {
+      "id": "words-b001-0051",
+      "subskill": "spelling",
+      "difficulty": 5,
+      "prompt": "Which word is spelled correctly?",
+      "answer": "Ophthalmology",
+      "wrong": [
+        "Opthalmology",
+        "Ophthamology",
+        "Opthamology"
+      ],
+      "explanation": "Ophthalmology starts with “ophth-” and has an “l” before “m”."
+    },
+    {
+      "id": "words-b001-0052",
+      "subskill": "odd-word",
+      "difficulty": 1,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Bicycle",
+      "wrong": [
+        "Apple",
+        "Pear",
+        "Grape"
+      ],
+      "explanation": "Apple, pear and grape are fruits; a bicycle is not."
+    },
+    {
+      "id": "words-b001-0053",
+      "subskill": "odd-word",
+      "difficulty": 2,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Moon",
+      "wrong": [
+        "Mars",
+        "Venus",
+        "Jupiter"
+      ],
+      "explanation": "Mars, Venus and Jupiter are planets; the Moon is a moon."
+    },
+    {
+      "id": "words-b001-0054",
+      "subskill": "odd-word",
+      "difficulty": 2,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Sparrow",
+      "wrong": [
+        "Lion",
+        "Tiger",
+        "Leopard"
+      ],
+      "explanation": "Lion, tiger and leopard are big cats; a sparrow is a bird."
+    },
+    {
+      "id": "words-b001-0055",
+      "subskill": "odd-word",
+      "difficulty": 3,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Whale",
+      "wrong": [
+        "Shark",
+        "Trout",
+        "Salmon"
+      ],
+      "explanation": "A whale is a mammal; the others are fish."
+    },
+    {
+      "id": "words-b001-0056",
+      "subskill": "odd-word",
+      "difficulty": 3,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Penguin",
+      "wrong": [
+        "Eagle",
+        "Sparrow",
+        "Parrot"
+      ],
+      "explanation": "Penguins can’t fly; the other birds can."
+    },
+    {
+      "id": "words-b001-0057",
+      "subskill": "odd-word",
+      "difficulty": 3,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Cube",
+      "wrong": [
+        "Square",
+        "Triangle",
+        "Circle"
+      ],
+      "explanation": "A cube is 3D; the others are flat shapes."
+    },
+    {
+      "id": "words-b001-0058",
+      "subskill": "odd-word",
+      "difficulty": 4,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Spider",
+      "wrong": [
+        "Ant",
+        "Bee",
+        "Beetle"
+      ],
+      "explanation": "Spiders are arachnids (8 legs); the others are insects."
+    },
+    {
+      "id": "words-b001-0059",
+      "subskill": "odd-word",
+      "difficulty": 4,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Nine",
+      "wrong": [
+        "Three",
+        "Five",
+        "Seven"
+      ],
+      "explanation": "Three, five and seven are prime numbers; nine is not."
+    },
+    {
+      "id": "words-b001-0060",
+      "subskill": "odd-word",
+      "difficulty": 4,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Tomato",
+      "wrong": [
+        "Carrot",
+        "Potato",
+        "Onion"
+      ],
+      "explanation": "A tomato is a fruit in botany; the others are roots, tubers or bulbs."
+    },
+    {
+      "id": "words-b001-0061",
+      "subskill": "odd-word",
+      "difficulty": 5,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Sonnet",
+      "wrong": [
+        "Novel",
+        "Novella",
+        "Short story"
+      ],
+      "explanation": "A sonnet is a poem; the others are prose fiction."
+    },
+    {
+      "id": "words-b001-0063",
+      "subskill": "odd-word",
+      "difficulty": 5,
+      "prompt": "Which word is the odd one out?",
+      "answer": "Platypus",
+      "wrong": [
+        "Kangaroo",
+        "Koala",
+        "Wombat"
+      ],
+      "explanation": "The platypus lays eggs; the others are marsupials."
+    }
+  ],
+  "verified": true
+}

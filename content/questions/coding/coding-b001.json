@@ -1,0 +1,878 @@
+{
+  "batch": "coding-b001",
+  "area": "coding",
+  "questions": [
+    {
+      "id": "coding-b001-0001",
+      "subskill": "output",
+      "difficulty": 1,
+      "prompt": "What does this print?",
+      "answer": "5",
+      "wrong": [
+        "9",
+        "7",
+        "2"
+      ],
+      "explanation": "y = 7 − 2 = 5.",
+      "code": "x ← 7\ny ← x - 2\nprint(y)"
+    },
+    {
+      "id": "coding-b001-0002",
+      "subskill": "output",
+      "difficulty": 1,
+      "prompt": "What does this print?",
+      "answer": "12",
+      "wrong": [
+        "7",
+        "34",
+        "1"
+      ],
+      "explanation": "b = 3 × 4 = 12.",
+      "code": "a ← 3\nb ← a * 4\nprint(b)"
+    },
+    {
+      "id": "coding-b001-0003",
+      "subskill": "output",
+      "difficulty": 1,
+      "prompt": "What does this print?",
+      "answer": "Hi Sam",
+      "wrong": [
+        "Hi name",
+        "Sam",
+        "Hi"
+      ],
+      "explanation": "The text \"Hi \" is joined with the value of name.",
+      "code": "name ← \"Sam\"\nprint(\"Hi \" + name)"
+    },
+    {
+      "id": "coding-b001-0004",
+      "subskill": "output",
+      "difficulty": 2,
+      "prompt": "What does this print?",
+      "answer": "even",
+      "wrong": [
+        "odd",
+        "0",
+        "10"
+      ],
+      "explanation": "10 % 2 is 0, so the first branch runs.",
+      "code": "x ← 10\nif x % 2 = 0:\n  print(\"even\")\nelse:\n  print(\"odd\")"
+    },
+    {
+      "id": "coding-b001-0005",
+      "subskill": "output",
+      "difficulty": 2,
+      "prompt": "What does this print?",
+      "answer": "3",
+      "wrong": [
+        "2",
+        "4",
+        "3.4"
+      ],
+      "explanation": "17 // 5 is whole-number division: 3.",
+      "code": "print(17 // 5)"
+    },
+    {
+      "id": "coding-b001-0006",
+      "subskill": "output",
+      "difficulty": 2,
+      "prompt": "What does this print?",
+      "answer": "2",
+      "wrong": [
+        "3",
+        "5",
+        "0"
+      ],
+      "explanation": "17 ÷ 5 is 3 remainder 2.",
+      "code": "print(17 % 5)"
+    },
+    {
+      "id": "coding-b001-0007",
+      "subskill": "output",
+      "difficulty": 2,
+      "prompt": "What does this print?",
+      "answer": "7",
+      "wrong": [
+        "13",
+        "10",
+        "5"
+      ],
+      "explanation": "list[0] is 5 and list[2] is 2: 5 + 2 = 7.",
+      "code": "list ← [5, 8, 2]\nprint(list[0] + list[2])"
+    },
+    {
+      "id": "coding-b001-0008",
+      "subskill": "output",
+      "difficulty": 2,
+      "prompt": "What does this print?",
+      "answer": "14",
+      "wrong": [
+        "20",
+        "24",
+        "9"
+      ],
+      "explanation": "Multiplication comes first: 3 × 4 = 12, then 2 + 12 = 14.",
+      "code": "print(2 + 3 * 4)"
+    },
+    {
+      "id": "coding-b001-0009",
+      "subskill": "output",
+      "difficulty": 3,
+      "prompt": "What does this print?",
+      "answer": "16",
+      "wrong": [
+        "8",
+        "6",
+        "12"
+      ],
+      "explanation": "x doubles 3 times: 2 → 4 → 8 → 16.",
+      "code": "x ← 2\nrepeat 3 times:\n  x ← x + x\nprint(x)"
+    },
+    {
+      "id": "coding-b001-0010",
+      "subskill": "output",
+      "difficulty": 3,
+      "prompt": "What does this print?",
+      "answer": "ababab",
+      "wrong": [
+        "ab",
+        "abab",
+        "aaabbb"
+      ],
+      "explanation": "\"ab\" is added 3 times.",
+      "code": "s ← \"\"\nfor i from 1 to 3:\n  s ← s + \"ab\"\nprint(s)"
+    },
+    {
+      "id": "coding-b001-0011",
+      "subskill": "output",
+      "difficulty": 3,
+      "prompt": "What does this print?",
+      "answer": "56",
+      "wrong": [
+        "12",
+        "24",
+        "48"
+      ],
+      "explanation": "4 + 16 + 36 = 56 (each number squared).",
+      "code": "total ← 0\nfor n in [2, 4, 6]:\n  total ← total + n * n\nprint(total)"
+    },
+    {
+      "id": "coding-b001-0012",
+      "subskill": "output",
+      "difficulty": 4,
+      "prompt": "What does this print?",
+      "answer": "8",
+      "wrong": [
+        "4",
+        "6",
+        "10"
+      ],
+      "explanation": "g(4) = 2 + g(3) = … = 2 + 2 + 2 + 2 + 0 = 8.",
+      "code": "function g(n):\n  if n = 0: return 0\n  return 2 + g(n - 1)\nprint(g(4))"
+    },
+    {
+      "id": "coding-b001-0013",
+      "subskill": "output",
+      "difficulty": 4,
+      "prompt": "What does this print?",
+      "answer": "5",
+      "wrong": [
+        "9",
+        "14",
+        "0"
+      ],
+      "explanation": "b got a copy of 5; changing a later doesn’t change b.",
+      "code": "a ← 5\nb ← a\na ← 9\nprint(b)"
+    },
+    {
+      "id": "coding-b001-0014",
+      "subskill": "output",
+      "difficulty": 4,
+      "prompt": "What does this print?",
+      "answer": "81",
+      "wrong": [
+        "27",
+        "50",
+        "243"
+      ],
+      "explanation": "x goes 1 → 3 → 9 → 27 → 81, then 81 < 50 is false.",
+      "code": "x ← 1\nwhile x < 50:\n  x ← x * 3\nprint(x)"
+    },
+    {
+      "id": "coding-b001-0015",
+      "subskill": "output",
+      "difficulty": 5,
+      "prompt": "What does this print?",
+      "answer": "8",
+      "wrong": [
+        "5",
+        "13",
+        "6"
+      ],
+      "explanation": "f is Fibonacci: 0, 1, 1, 2, 3, 5, 8 → f(6) = 8.",
+      "code": "function f(n):\n  if n < 2: return n\n  return f(n - 1) + f(n - 2)\nprint(f(6))"
+    },
+    {
+      "id": "coding-b001-0016",
+      "subskill": "output",
+      "difficulty": 5,
+      "prompt": "What does this print?",
+      "answer": "yes",
+      "wrong": [
+        "no",
+        "level",
+        "error"
+      ],
+      "explanation": "Reversing \"level\" gives \"level\", so r = s.",
+      "code": "s ← \"level\"\nr ← \"\"\nfor ch in s:\n  r ← ch + r\nif r = s:\n  print(\"yes\")\nelse:\n  print(\"no\")"
+    },
+    {
+      "id": "coding-b001-0017",
+      "subskill": "loops",
+      "difficulty": 1,
+      "prompt": "How many numbers does this print?",
+      "answer": "5",
+      "wrong": [
+        "4",
+        "6",
+        "1"
+      ],
+      "explanation": "i takes the values 1, 2, 3, 4 and 5.",
+      "code": "for i from 1 to 5:\n  print(i)"
+    },
+    {
+      "id": "coding-b001-0018",
+      "subskill": "loops",
+      "difficulty": 2,
+      "prompt": "How many times does the loop body run?",
+      "answer": "10",
+      "wrong": [
+        "9",
+        "11",
+        "0"
+      ],
+      "explanation": "0 to 9 includes both ends: 10 values.",
+      "code": "for i from 0 to 9:\n  print(i)"
+    },
+    {
+      "id": "coding-b001-0019",
+      "subskill": "loops",
+      "difficulty": 2,
+      "prompt": "How many times does the loop body run?",
+      "answer": "4",
+      "wrong": [
+        "3",
+        "5",
+        "10"
+      ],
+      "explanation": "i goes 10 → 7 → 4 → 1 → −2: 4 runs.",
+      "code": "i ← 10\nwhile i > 0:\n  i ← i - 3"
+    },
+    {
+      "id": "coding-b001-0020",
+      "subskill": "loops",
+      "difficulty": 3,
+      "prompt": "How many times is \"*\" printed?",
+      "answer": "8",
+      "wrong": [
+        "6",
+        "4",
+        "2"
+      ],
+      "explanation": "4 outer runs × 2 inner runs = 8.",
+      "code": "for i from 1 to 4:\n  for j from 1 to 2:\n    print(\"*\")"
+    },
+    {
+      "id": "coding-b001-0021",
+      "subskill": "loops",
+      "difficulty": 3,
+      "prompt": "How many times does the loop body run?",
+      "answer": "7",
+      "wrong": [
+        "6",
+        "8",
+        "100"
+      ],
+      "explanation": "n goes 1 → 2 → 4 → 8 → 16 → 32 → 64 → 128: 7 runs.",
+      "code": "n ← 1\nwhile n < 100:\n  n ← n * 2"
+    },
+    {
+      "id": "coding-b001-0022",
+      "subskill": "loops",
+      "difficulty": 3,
+      "prompt": "What does this print?",
+      "answer": "8",
+      "wrong": [
+        "7",
+        "6",
+        "9"
+      ],
+      "explanation": "i goes 0, 2, 4, 6, 8; the loop stops when i = 8.",
+      "code": "i ← 0\nwhile i < 7:\n  i ← i + 2\nprint(i)"
+    },
+    {
+      "id": "coding-b001-0023",
+      "subskill": "loops",
+      "difficulty": 3,
+      "prompt": "How many times does \"go\" print?",
+      "answer": "5",
+      "wrong": [
+        "10",
+        "4",
+        "6"
+      ],
+      "explanation": "Only odd i (1, 3, 5, 7, 9) print.",
+      "code": "for i from 1 to 10:\n  if i % 2 = 1:\n    print(\"go\")"
+    },
+    {
+      "id": "coding-b001-0024",
+      "subskill": "loops",
+      "difficulty": 4,
+      "prompt": "How many times is \"*\" printed?",
+      "answer": "6",
+      "wrong": [
+        "9",
+        "3",
+        "5"
+      ],
+      "explanation": "i = 1 prints 3, i = 2 prints 2, i = 3 prints 1: 6.",
+      "code": "for i from 1 to 3:\n  for j from i to 3:\n    print(\"*\")"
+    },
+    {
+      "id": "coding-b001-0025",
+      "subskill": "loops",
+      "difficulty": 4,
+      "prompt": "How many times does this loop run?",
+      "answer": "Forever",
+      "wrong": [
+        "3",
+        "2",
+        "5"
+      ],
+      "explanation": "x goes 5, 3, 1, −1, … and never equals 0.",
+      "code": "x ← 5\nwhile x ≠ 0:\n  x ← x - 2"
+    },
+    {
+      "id": "coding-b001-0026",
+      "subskill": "loops",
+      "difficulty": 4,
+      "prompt": "What does this print?",
+      "answer": "5",
+      "wrong": [
+        "25",
+        "10",
+        "1"
+      ],
+      "explanation": "i = j happens once for each i from 1 to 5.",
+      "code": "count ← 0\nfor i from 1 to 5:\n  for j from 1 to 5:\n    if i = j:\n      count ← count + 1\nprint(count)"
+    },
+    {
+      "id": "coding-b001-0027",
+      "subskill": "loops",
+      "difficulty": 5,
+      "prompt": "What does this print?",
+      "answer": "4",
+      "wrong": [
+        "3",
+        "5",
+        "1000"
+      ],
+      "explanation": "n goes 1000 → 100 → 10 → 1 → 0: 4 steps.",
+      "code": "n ← 1000\nsteps ← 0\nwhile n ≥ 1:\n  n ← n // 10\n  steps ← steps + 1\nprint(steps)"
+    },
+    {
+      "id": "coding-b001-0028",
+      "subskill": "loops",
+      "difficulty": 5,
+      "prompt": "What does this print?",
+      "answer": "36",
+      "wrong": [
+        "18",
+        "9",
+        "27"
+      ],
+      "explanation": "(1 + 2 + 3) × (1 + 2 + 3) = 6 × 6 = 36.",
+      "code": "x ← 0\nfor i from 1 to 3:\n  for j from 1 to 3:\n    x ← x + i * j\nprint(x)"
+    },
+    {
+      "id": "coding-b001-0029",
+      "subskill": "bugs",
+      "difficulty": 1,
+      "prompt": "This should print the sum of a and b. What is wrong?",
+      "answer": "It subtracts instead of adds",
+      "wrong": [
+        "The names are wrong",
+        "It needs a loop",
+        "Nothing is wrong"
+      ],
+      "explanation": "a - b should be a + b.",
+      "code": "a ← 2\nb ← 3\nprint(a - b)"
+    },
+    {
+      "id": "coding-b001-0030",
+      "subskill": "bugs",
+      "difficulty": 2,
+      "prompt": "This should greet the user. What is wrong?",
+      "answer": "name is inside the quotes",
+      "wrong": [
+        "\"Ana\" needs no quotes",
+        "print can’t show text",
+        "Nothing is wrong"
+      ],
+      "explanation": "It prints the word “name”, not Ana. Use \"Hi \" + name.",
+      "code": "name ← \"Ana\"\nprint(\"Hi name\")"
+    },
+    {
+      "id": "coding-b001-0031",
+      "subskill": "bugs",
+      "difficulty": 2,
+      "prompt": "This should count down 3, 2, 1. What happens?",
+      "answer": "It never stops",
+      "wrong": [
+        "It prints 3 2 1",
+        "It prints nothing",
+        "It prints 3 once"
+      ],
+      "explanation": "i is never made smaller, so i > 0 stays true.",
+      "code": "i ← 3\nwhile i > 0:\n  print(i)"
+    },
+    {
+      "id": "coding-b001-0032",
+      "subskill": "bugs",
+      "difficulty": 3,
+      "prompt": "This should average the two numbers. What is wrong?",
+      "answer": "It divides by 3, not 2",
+      "wrong": [
+        "It adds them wrongly",
+        "total should start at 1",
+        "Nothing is wrong"
+      ],
+      "explanation": "There are 2 numbers, so divide by 2.",
+      "code": "total ← 0\nfor n in [4, 8]:\n  total ← total + n\nprint(total / 3)"
+    },
+    {
+      "id": "coding-b001-0033",
+      "subskill": "bugs",
+      "difficulty": 3,
+      "prompt": "This should print 1, 2 and 3. What does it print?",
+      "answer": "2 3 4",
+      "wrong": [
+        "1 2 3",
+        "1 2 3 4",
+        "2 3"
+      ],
+      "explanation": "i is increased before it is printed.",
+      "code": "i ← 1\nwhile i ≤ 3:\n  i ← i + 1\n  print(i)"
+    },
+    {
+      "id": "coding-b001-0034",
+      "subskill": "bugs",
+      "difficulty": 3,
+      "prompt": "This should print \"pass\" for 50 or more. When is it wrong?",
+      "answer": "When the score is exactly 50",
+      "wrong": [
+        "When the score is 0",
+        "When the score is 100",
+        "It is never wrong"
+      ],
+      "explanation": "> 50 leaves out 50 itself; it should be ≥ 50.",
+      "code": "if score > 50:\n  print(\"pass\")"
+    },
+    {
+      "id": "coding-b001-0035",
+      "subskill": "bugs",
+      "difficulty": 4,
+      "prompt": "This should find the largest number. What is the bug?",
+      "answer": "best should start at the first item",
+      "wrong": [
+        "The comparison should be <",
+        "The list is too short",
+        "Nothing is wrong"
+      ],
+      "explanation": "All numbers are negative, so best stays 0 and prints 0.",
+      "code": "best ← 0\nfor n in [-5, -2, -9]:\n  if n > best:\n    best ← n\nprint(best)"
+    },
+    {
+      "id": "coding-b001-0036",
+      "subskill": "bugs",
+      "difficulty": 4,
+      "prompt": "This should swap a and b. What does it print?",
+      "answer": "2 2",
+      "wrong": [
+        "2 1",
+        "1 2",
+        "1 1"
+      ],
+      "explanation": "a takes b’s value (2), then b copies the new a (2).",
+      "code": "a ← 1\nb ← 2\na ← b\nb ← a\nprint(a, b)"
+    },
+    {
+      "id": "coding-b001-0037",
+      "subskill": "bugs",
+      "difficulty": 4,
+      "prompt": "This should print 1 × 2 × 3 × 4 × 5. What does it print?",
+      "answer": "0",
+      "wrong": [
+        "120",
+        "1",
+        "15"
+      ],
+      "explanation": "result starts at 0, and 0 times anything is 0.",
+      "code": "result ← 0\nfor i from 1 to 5:\n  result ← result * i\nprint(result)"
+    },
+    {
+      "id": "coding-b001-0038",
+      "subskill": "bugs",
+      "difficulty": 4,
+      "prompt": "This should add 1 to 10. What is wrong?",
+      "answer": "It stops before adding 10",
+      "wrong": [
+        "It skips 1",
+        "It adds 10 twice",
+        "Nothing is wrong"
+      ],
+      "explanation": "i < 10 stops at 9; use i ≤ 10.",
+      "code": "total ← 0\ni ← 1\nwhile i < 10:\n  total ← total + i\n  i ← i + 1\nprint(total)"
+    },
+    {
+      "id": "coding-b001-0039",
+      "subskill": "bugs",
+      "difficulty": 5,
+      "prompt": "This should say if x is in the list. What is the bug?",
+      "answer": "It only checks the first item",
+      "wrong": [
+        "It never returns true",
+        "It checks items twice",
+        "Nothing is wrong"
+      ],
+      "explanation": "The else returns false right after the first item.",
+      "code": "function has(list, x):\n  for item in list:\n    if item = x:\n      return true\n    else:\n      return false"
+    },
+    {
+      "id": "coding-b001-0040",
+      "subskill": "complexity",
+      "difficulty": 2,
+      "prompt": "Which of these grows slowest as n gets large?",
+      "answer": "O(1)",
+      "wrong": [
+        "O(n)",
+        "O(n²)",
+        "O(log n)"
+      ],
+      "explanation": "O(1) doesn’t grow at all."
+    },
+    {
+      "id": "coding-b001-0041",
+      "subskill": "complexity",
+      "difficulty": 3,
+      "prompt": "Two separate loops over n items, one after the other, take…",
+      "answer": "O(n)",
+      "wrong": [
+        "O(n²)",
+        "O(1)",
+        "O(log n)"
+      ],
+      "explanation": "n + n = 2n steps, which is still O(n)."
+    },
+    {
+      "id": "coding-b001-0042",
+      "subskill": "complexity",
+      "difficulty": 3,
+      "prompt": "Linear search on n unsorted items checks how many in the worst case?",
+      "answer": "All n items",
+      "wrong": [
+        "Only 1 item",
+        "About log n items",
+        "About n² items"
+      ],
+      "explanation": "If the item is last or missing, every item is checked."
+    },
+    {
+      "id": "coding-b001-0043",
+      "subskill": "complexity",
+      "difficulty": 3,
+      "prompt": "Which search needs the list to be sorted first?",
+      "answer": "Binary search",
+      "wrong": [
+        "Linear search",
+        "Checking every item",
+        "Random guessing"
+      ],
+      "explanation": "Binary search halves a sorted list each step."
+    },
+    {
+      "id": "coding-b001-0044",
+      "subskill": "complexity",
+      "difficulty": 3,
+      "prompt": "A loop that always runs 10 times, whatever n is, takes…",
+      "answer": "O(1)",
+      "wrong": [
+        "O(n)",
+        "O(10n)",
+        "O(log n)"
+      ],
+      "explanation": "A fixed number of steps doesn’t grow with n."
+    },
+    {
+      "id": "coding-b001-0045",
+      "subskill": "complexity",
+      "difficulty": 4,
+      "prompt": "If n doubles, an O(n²) algorithm takes about how much longer?",
+      "answer": "4 times",
+      "wrong": [
+        "2 times",
+        "8 times",
+        "The same"
+      ],
+      "explanation": "(2n)² = 4n²."
+    },
+    {
+      "id": "coding-b001-0046",
+      "subskill": "complexity",
+      "difficulty": 4,
+      "prompt": "What is bubble sort’s worst-case time on n items?",
+      "answer": "O(n²)",
+      "wrong": [
+        "O(n)",
+        "O(log n)",
+        "O(n log n)"
+      ],
+      "explanation": "It can need about n passes of about n comparisons."
+    },
+    {
+      "id": "coding-b001-0047",
+      "subskill": "complexity",
+      "difficulty": 4,
+      "prompt": "Halving n until it reaches 1 takes about how many steps?",
+      "answer": "log₂ n",
+      "wrong": [
+        "n / 2",
+        "n",
+        "√n"
+      ],
+      "explanation": "Each step halves n, so it takes about log₂ n steps."
+    },
+    {
+      "id": "coding-b001-0048",
+      "subskill": "complexity",
+      "difficulty": 4,
+      "prompt": "On average, finding a key in a hash table takes…",
+      "answer": "O(1)",
+      "wrong": [
+        "O(n)",
+        "O(log n)",
+        "O(n²)"
+      ],
+      "explanation": "The hash points almost straight to the right slot."
+    },
+    {
+      "id": "coding-b001-0049",
+      "subskill": "complexity",
+      "difficulty": 5,
+      "prompt": "Comparing every pair of n items once takes how many comparisons?",
+      "answer": "n(n − 1) / 2",
+      "wrong": [
+        "n − 1",
+        "2n",
+        "n log n"
+      ],
+      "explanation": "Each of n items pairs with n − 1 others; each pair counts once."
+    },
+    {
+      "id": "coding-b001-0050",
+      "subskill": "complexity",
+      "difficulty": 5,
+      "prompt": "Which is fastest for very large n?",
+      "answer": "O(log n)",
+      "wrong": [
+        "O(n)",
+        "O(n log n)",
+        "O(√n)"
+      ],
+      "explanation": "log n grows more slowly than √n, n and n log n."
+    },
+    {
+      "id": "coding-b001-0051",
+      "subskill": "complexity",
+      "difficulty": 5,
+      "prompt": "For an O(2ⁿ) algorithm, adding 1 to n makes it take about…",
+      "answer": "Twice as long",
+      "wrong": [
+        "One step longer",
+        "The same time",
+        "n times longer"
+      ],
+      "explanation": "2ⁿ⁺¹ = 2 × 2ⁿ."
+    },
+    {
+      "id": "coding-b001-0052",
+      "subskill": "data-structures",
+      "difficulty": 1,
+      "prompt": "A list has 5 items. What is the index of the last item?",
+      "answer": "4",
+      "wrong": [
+        "5",
+        "0",
+        "6"
+      ],
+      "explanation": "Indexes start at 0: 0, 1, 2, 3, 4."
+    },
+    {
+      "id": "coding-b001-0053",
+      "subskill": "data-structures",
+      "difficulty": 2,
+      "prompt": "Which structure suits print jobs waiting their turn?",
+      "answer": "Queue",
+      "wrong": [
+        "Stack",
+        "Set",
+        "Tree"
+      ],
+      "explanation": "A queue serves the first job that arrived first."
+    },
+    {
+      "id": "coding-b001-0054",
+      "subskill": "data-structures",
+      "difficulty": 2,
+      "prompt": "What can a set never contain?",
+      "answer": "The same item twice",
+      "wrong": [
+        "Numbers",
+        "Text",
+        "More than 10 items"
+      ],
+      "explanation": "A set keeps only one copy of each item."
+    },
+    {
+      "id": "coding-b001-0055",
+      "subskill": "data-structures",
+      "difficulty": 2,
+      "prompt": "A queue receives A, then B, then C. Which leaves first?",
+      "answer": "A",
+      "wrong": [
+        "C",
+        "B",
+        "All at once"
+      ],
+      "explanation": "Queues are first in, first out."
+    },
+    {
+      "id": "coding-b001-0056",
+      "subskill": "data-structures",
+      "difficulty": 3,
+      "prompt": "A stack holds 1, 2, 3 (3 on top). After push 4, pop, pop, what is on top?",
+      "answer": "2",
+      "wrong": [
+        "3",
+        "4",
+        "1"
+      ],
+      "explanation": "Push 4 → pop removes 4 → pop removes 3 → 2 is on top."
+    },
+    {
+      "id": "coding-b001-0057",
+      "subskill": "data-structures",
+      "difficulty": 3,
+      "prompt": "In a dictionary (map), each key…",
+      "answer": "Appears at most once",
+      "wrong": [
+        "Can appear many times",
+        "Must be a number",
+        "Is sorted automatically"
+      ],
+      "explanation": "Adding an existing key replaces its value."
+    },
+    {
+      "id": "coding-b001-0058",
+      "subskill": "data-structures",
+      "difficulty": 3,
+      "prompt": "In a binary tree, how many children can a node have at most?",
+      "answer": "2",
+      "wrong": [
+        "1",
+        "3",
+        "Any number"
+      ],
+      "explanation": "“Binary” means at most two children."
+    },
+    {
+      "id": "coding-b001-0059",
+      "subskill": "data-structures",
+      "difficulty": 3,
+      "prompt": "What is the top node of a tree called?",
+      "answer": "Root",
+      "wrong": [
+        "Leaf",
+        "Branch",
+        "Trunk"
+      ],
+      "explanation": "Every other node descends from the root."
+    },
+    {
+      "id": "coding-b001-0060",
+      "subskill": "data-structures",
+      "difficulty": 3,
+      "prompt": "A leaf in a tree is a node with…",
+      "answer": "No children",
+      "wrong": [
+        "No parent",
+        "Exactly two children",
+        "The largest value"
+      ],
+      "explanation": "Leaves are at the ends of the branches."
+    },
+    {
+      "id": "coding-b001-0061",
+      "subskill": "data-structures",
+      "difficulty": 4,
+      "prompt": "A queue holds 5, 7, 9 (5 at the front). Remove one, then add 2. What is at the front?",
+      "answer": "7",
+      "wrong": [
+        "5",
+        "2",
+        "9"
+      ],
+      "explanation": "Removing takes 5 from the front; 2 joins at the back."
+    },
+    {
+      "id": "coding-b001-0062",
+      "subskill": "data-structures",
+      "difficulty": 4,
+      "prompt": "Which structure fits a browser’s Back button?",
+      "answer": "Stack",
+      "wrong": [
+        "Queue",
+        "Set",
+        "Hash table"
+      ],
+      "explanation": "The page visited last is the first one you go back to."
+    },
+    {
+      "id": "coding-b001-0063",
+      "subskill": "data-structures",
+      "difficulty": 4,
+      "prompt": "Besides its value, a linked list node holds…",
+      "answer": "A link to the next node",
+      "wrong": [
+        "Its index number",
+        "A copy of the list",
+        "The list’s length"
+      ],
+      "explanation": "Nodes are chained together by links."
+    },
+    {
+      "id": "coding-b001-0064",
+      "subskill": "data-structures",
+      "difficulty": 4,
+      "prompt": "In a graph, the connections between nodes are called…",
+      "answer": "Edges",
+      "wrong": [
+        "Leaves",
+        "Roots",
+        "Keys"
+      ],
+      "explanation": "A graph is made of nodes (vertices) and edges."
+    }
+  ],
+  "verified": true
+}

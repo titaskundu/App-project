@@ -1,0 +1,969 @@
+{
+  "batch": "gk-b001",
+  "area": "gk",
+  "questions": [
+    {
+      "id": "gk-b001-0001",
+      "subskill": "geography",
+      "difficulty": 1,
+      "prompt": "What is the capital of Germany?",
+      "answer": "Berlin",
+      "wrong": [
+        "Munich",
+        "Hamburg",
+        "Frankfurt"
+      ],
+      "explanation": "Berlin has been the capital of reunified Germany since 1990."
+    },
+    {
+      "id": "gk-b001-0002",
+      "subskill": "geography",
+      "difficulty": 1,
+      "prompt": "Which is the largest continent by area?",
+      "answer": "Asia",
+      "wrong": [
+        "Africa",
+        "Europe",
+        "Antarctica"
+      ],
+      "explanation": "Asia covers about 30% of Earth’s land."
+    },
+    {
+      "id": "gk-b001-0003",
+      "subskill": "geography",
+      "difficulty": 1,
+      "prompt": "What is the capital of Italy?",
+      "answer": "Rome",
+      "wrong": [
+        "Milan",
+        "Venice",
+        "Naples"
+      ],
+      "explanation": "Rome is Italy’s capital and largest city."
+    },
+    {
+      "id": "gk-b001-0004",
+      "subskill": "geography",
+      "difficulty": 2,
+      "prompt": "Which mountain range runs along the west side of South America?",
+      "answer": "Andes",
+      "wrong": [
+        "Alps",
+        "Himalayas",
+        "Rockies"
+      ],
+      "explanation": "The Andes stretch about 7,000 km down South America."
+    },
+    {
+      "id": "gk-b001-0005",
+      "subskill": "geography",
+      "difficulty": 2,
+      "prompt": "Which is the largest hot desert in the world?",
+      "answer": "Sahara",
+      "wrong": [
+        "Gobi",
+        "Kalahari",
+        "Atacama"
+      ],
+      "explanation": "The Sahara covers much of North Africa."
+    },
+    {
+      "id": "gk-b001-0006",
+      "subskill": "geography",
+      "difficulty": 2,
+      "prompt": "Which ocean lies between Africa and Australia?",
+      "answer": "Indian Ocean",
+      "wrong": [
+        "Atlantic Ocean",
+        "Pacific Ocean",
+        "Arctic Ocean"
+      ],
+      "explanation": "The Indian Ocean is bounded by Africa, Asia and Australia."
+    },
+    {
+      "id": "gk-b001-0007",
+      "subskill": "geography",
+      "difficulty": 2,
+      "prompt": "The city of Marrakesh is in which country?",
+      "answer": "Morocco",
+      "wrong": [
+        "Algeria",
+        "Tunisia",
+        "Egypt"
+      ],
+      "explanation": "Marrakesh is a historic city in central Morocco."
+    },
+    {
+      "id": "gk-b001-0008",
+      "subskill": "geography",
+      "difficulty": 3,
+      "prompt": "What is the capital of Brazil?",
+      "answer": "Brasília",
+      "wrong": [
+        "Rio de Janeiro",
+        "São Paulo",
+        "Salvador"
+      ],
+      "explanation": "Brasília was built as the capital and opened in 1960."
+    },
+    {
+      "id": "gk-b001-0009",
+      "subskill": "geography",
+      "difficulty": 3,
+      "prompt": "Lake Titicaca lies on the border of Peru and which country?",
+      "answer": "Bolivia",
+      "wrong": [
+        "Chile",
+        "Ecuador",
+        "Argentina"
+      ],
+      "explanation": "Lake Titicaca is shared by Peru and Bolivia."
+    },
+    {
+      "id": "gk-b001-0010",
+      "subskill": "geography",
+      "difficulty": 3,
+      "prompt": "Mount Kilimanjaro is in which country?",
+      "answer": "Tanzania",
+      "wrong": [
+        "Kenya",
+        "Uganda",
+        "Ethiopia"
+      ],
+      "explanation": "Kilimanjaro, Africa’s highest peak, is in Tanzania."
+    },
+    {
+      "id": "gk-b001-0011",
+      "subskill": "geography",
+      "difficulty": 3,
+      "prompt": "Which country is made up of more than 17,000 islands?",
+      "answer": "Indonesia",
+      "wrong": [
+        "Philippines",
+        "Japan",
+        "Malaysia"
+      ],
+      "explanation": "Indonesia is the world’s largest island country."
+    },
+    {
+      "id": "gk-b001-0012",
+      "subskill": "geography",
+      "difficulty": 4,
+      "prompt": "What is the capital of New Zealand?",
+      "answer": "Wellington",
+      "wrong": [
+        "Auckland",
+        "Christchurch",
+        "Queenstown"
+      ],
+      "explanation": "Wellington is the capital; Auckland is the largest city."
+    },
+    {
+      "id": "gk-b001-0013",
+      "subskill": "geography",
+      "difficulty": 4,
+      "prompt": "Which strait separates Spain from Morocco?",
+      "answer": "Strait of Gibraltar",
+      "wrong": [
+        "Bosphorus",
+        "Strait of Hormuz",
+        "Bering Strait"
+      ],
+      "explanation": "The Strait of Gibraltar links the Atlantic and the Mediterranean."
+    },
+    {
+      "id": "gk-b001-0014",
+      "subskill": "geography",
+      "difficulty": 4,
+      "prompt": "Which African country was once known as Abyssinia?",
+      "answer": "Ethiopia",
+      "wrong": [
+        "Eritrea",
+        "Somalia",
+        "Sudan"
+      ],
+      "explanation": "Abyssinia is the old name for Ethiopia."
+    },
+    {
+      "id": "gk-b001-0015",
+      "subskill": "geography",
+      "difficulty": 4,
+      "prompt": "Which is the longest river in Asia?",
+      "answer": "Yangtze",
+      "wrong": [
+        "Ganges",
+        "Mekong",
+        "Indus"
+      ],
+      "explanation": "The Yangtze in China is about 6,300 km long."
+    },
+    {
+      "id": "gk-b001-0016",
+      "subskill": "geography",
+      "difficulty": 5,
+      "prompt": "What is the capital of Kazakhstan?",
+      "answer": "Astana",
+      "wrong": [
+        "Almaty",
+        "Tashkent",
+        "Bishkek"
+      ],
+      "explanation": "Astana became the capital in 1997 (Almaty is the largest city)."
+    },
+    {
+      "id": "gk-b001-0017",
+      "subskill": "geography",
+      "difficulty": 5,
+      "prompt": "What is the capital of Myanmar?",
+      "answer": "Naypyidaw",
+      "wrong": [
+        "Yangon",
+        "Mandalay",
+        "Bagan"
+      ],
+      "explanation": "Naypyidaw replaced Yangon as the capital in 2006."
+    },
+    {
+      "id": "gk-b001-0018",
+      "subskill": "geography",
+      "difficulty": 5,
+      "prompt": "Which country has the longest coastline in the world?",
+      "answer": "Canada",
+      "wrong": [
+        "Russia",
+        "Indonesia",
+        "Australia"
+      ],
+      "explanation": "Canada’s many islands give it the longest coastline."
+    },
+    {
+      "id": "gk-b001-0019",
+      "subskill": "geography",
+      "difficulty": 5,
+      "prompt": "Which is the longest river in Europe?",
+      "answer": "Volga",
+      "wrong": [
+        "Danube",
+        "Rhine",
+        "Dnieper"
+      ],
+      "explanation": "The Volga in Russia is about 3,500 km long."
+    },
+    {
+      "id": "gk-b001-0020",
+      "subskill": "history",
+      "difficulty": 1,
+      "prompt": "In which country did the ancient Olympic Games begin?",
+      "answer": "Greece",
+      "wrong": [
+        "Italy",
+        "Egypt",
+        "Turkey"
+      ],
+      "explanation": "The ancient Games were held at Olympia in Greece."
+    },
+    {
+      "id": "gk-b001-0021",
+      "subskill": "history",
+      "difficulty": 1,
+      "prompt": "Which ship sank on its first voyage in 1912?",
+      "answer": "Titanic",
+      "wrong": [
+        "Lusitania",
+        "Britannic",
+        "Mayflower"
+      ],
+      "explanation": "The Titanic hit an iceberg in April 1912."
+    },
+    {
+      "id": "gk-b001-0022",
+      "subskill": "history",
+      "difficulty": 2,
+      "prompt": "Which empire was founded by Genghis Khan?",
+      "answer": "Mongol Empire",
+      "wrong": [
+        "Ottoman Empire",
+        "Persian Empire",
+        "Roman Empire"
+      ],
+      "explanation": "Genghis Khan founded the Mongol Empire in 1206."
+    },
+    {
+      "id": "gk-b001-0023",
+      "subskill": "history",
+      "difficulty": 2,
+      "prompt": "Who was the first person to travel into space?",
+      "answer": "Yuri Gagarin",
+      "wrong": [
+        "Neil Armstrong",
+        "Alan Shepard",
+        "John Glenn"
+      ],
+      "explanation": "Yuri Gagarin orbited Earth in 1961."
+    },
+    {
+      "id": "gk-b001-0024",
+      "subskill": "history",
+      "difficulty": 3,
+      "prompt": "The Magna Carta was sealed in 1215 in which country?",
+      "answer": "England",
+      "wrong": [
+        "France",
+        "Scotland",
+        "Spain"
+      ],
+      "explanation": "King John of England agreed to the Magna Carta in 1215."
+    },
+    {
+      "id": "gk-b001-0025",
+      "subskill": "history",
+      "difficulty": 3,
+      "prompt": "Which city was the capital of the Byzantine Empire?",
+      "answer": "Constantinople",
+      "wrong": [
+        "Rome",
+        "Athens",
+        "Alexandria"
+      ],
+      "explanation": "Constantinople is today’s Istanbul."
+    },
+    {
+      "id": "gk-b001-0026",
+      "subskill": "history",
+      "difficulty": 3,
+      "prompt": "Whose nearly intact tomb was found in Egypt in 1922?",
+      "answer": "Tutankhamun",
+      "wrong": [
+        "Ramses II",
+        "Khufu",
+        "Cleopatra"
+      ],
+      "explanation": "Howard Carter found Tutankhamun’s tomb in 1922."
+    },
+    {
+      "id": "gk-b001-0027",
+      "subskill": "history",
+      "difficulty": 3,
+      "prompt": "Who was the first woman to win a Nobel Prize?",
+      "answer": "Marie Curie",
+      "wrong": [
+        "Rosalind Franklin",
+        "Ada Lovelace",
+        "Florence Nightingale"
+      ],
+      "explanation": "Marie Curie won the Physics prize in 1903."
+    },
+    {
+      "id": "gk-b001-0028",
+      "subskill": "history",
+      "difficulty": 3,
+      "prompt": "Which civilisation built the city of Tenochtitlan?",
+      "answer": "Aztec",
+      "wrong": [
+        "Inca",
+        "Maya",
+        "Olmec"
+      ],
+      "explanation": "Tenochtitlan was the Aztec capital, where Mexico City is now."
+    },
+    {
+      "id": "gk-b001-0029",
+      "subskill": "history",
+      "difficulty": 4,
+      "prompt": "In which year did the French Revolution begin?",
+      "answer": "1789",
+      "wrong": [
+        "1776",
+        "1804",
+        "1815"
+      ],
+      "explanation": "It began with the storming of the Bastille in 1789."
+    },
+    {
+      "id": "gk-b001-0030",
+      "subskill": "history",
+      "difficulty": 4,
+      "prompt": "Who was the first emperor of a unified China?",
+      "answer": "Qin Shi Huang",
+      "wrong": [
+        "Kublai Khan",
+        "Sun Yat-sen",
+        "Liu Bang"
+      ],
+      "explanation": "Qin Shi Huang united China in 221 BC."
+    },
+    {
+      "id": "gk-b001-0031",
+      "subskill": "history",
+      "difficulty": 4,
+      "prompt": "Which Roman wall was built across northern Britain around AD 122?",
+      "answer": "Hadrian’s Wall",
+      "wrong": [
+        "Antonine Wall",
+        "Offa’s Dyke",
+        "Aurelian Wall"
+      ],
+      "explanation": "Emperor Hadrian ordered it built around AD 122."
+    },
+    {
+      "id": "gk-b001-0032",
+      "subskill": "history",
+      "difficulty": 4,
+      "prompt": "The ancient city of Carthage was in what is now which country?",
+      "answer": "Tunisia",
+      "wrong": [
+        "Libya",
+        "Morocco",
+        "Egypt"
+      ],
+      "explanation": "Carthage’s ruins are near the city of Tunis."
+    },
+    {
+      "id": "gk-b001-0033",
+      "subskill": "history",
+      "difficulty": 5,
+      "prompt": "The Peace of Westphalia (1648) ended which war?",
+      "answer": "Thirty Years’ War",
+      "wrong": [
+        "Hundred Years’ War",
+        "Seven Years’ War",
+        "Wars of the Roses"
+      ],
+      "explanation": "The 1648 treaties ended the Thirty Years’ War."
+    },
+    {
+      "id": "gk-b001-0034",
+      "subskill": "history",
+      "difficulty": 5,
+      "prompt": "The 1757 Battle of Plassey gave the East India Company control of which region?",
+      "answer": "Bengal",
+      "wrong": [
+        "Punjab",
+        "Mysore",
+        "Gujarat"
+      ],
+      "explanation": "Victory at Plassey gave the Company control of Bengal."
+    },
+    {
+      "id": "gk-b001-0035",
+      "subskill": "science",
+      "difficulty": 1,
+      "prompt": "What is the largest planet in our solar system?",
+      "answer": "Jupiter",
+      "wrong": [
+        "Saturn",
+        "Neptune",
+        "Earth"
+      ],
+      "explanation": "Jupiter is more than twice as massive as all other planets combined."
+    },
+    {
+      "id": "gk-b001-0036",
+      "subskill": "science",
+      "difficulty": 1,
+      "prompt": "How many legs does a spider have?",
+      "answer": "8",
+      "wrong": [
+        "6",
+        "10",
+        "12"
+      ],
+      "explanation": "Spiders have 8 legs; insects have 6."
+    },
+    {
+      "id": "gk-b001-0037",
+      "subskill": "science",
+      "difficulty": 1,
+      "prompt": "What force keeps the planets in orbit around the Sun?",
+      "answer": "Gravity",
+      "wrong": [
+        "Magnetism",
+        "Friction",
+        "Electricity"
+      ],
+      "explanation": "The Sun’s gravity holds the planets in orbit."
+    },
+    {
+      "id": "gk-b001-0038",
+      "subskill": "science",
+      "difficulty": 1,
+      "prompt": "Which planet is famous for its large rings?",
+      "answer": "Saturn",
+      "wrong": [
+        "Mars",
+        "Venus",
+        "Mercury"
+      ],
+      "explanation": "Saturn’s rings are made of ice and rock."
+    },
+    {
+      "id": "gk-b001-0039",
+      "subskill": "science",
+      "difficulty": 1,
+      "prompt": "At sea level, water boils at what temperature in °C?",
+      "answer": "100 °C",
+      "wrong": [
+        "90 °C",
+        "110 °C",
+        "120 °C"
+      ],
+      "explanation": "Water boils at 100 °C at sea level."
+    },
+    {
+      "id": "gk-b001-0040",
+      "subskill": "science",
+      "difficulty": 2,
+      "prompt": "What is the closest star to Earth?",
+      "answer": "The Sun",
+      "wrong": [
+        "Sirius",
+        "Polaris",
+        "Proxima Centauri"
+      ],
+      "explanation": "The Sun is a star; Proxima Centauri is the next closest."
+    },
+    {
+      "id": "gk-b001-0041",
+      "subskill": "science",
+      "difficulty": 2,
+      "prompt": "What do bees collect from flowers to make honey?",
+      "answer": "Nectar",
+      "wrong": [
+        "Sap",
+        "Dew",
+        "Wax"
+      ],
+      "explanation": "Bees turn flower nectar into honey."
+    },
+    {
+      "id": "gk-b001-0042",
+      "subskill": "science",
+      "difficulty": 2,
+      "prompt": "Which blood cells fight infections?",
+      "answer": "White blood cells",
+      "wrong": [
+        "Red blood cells",
+        "Platelets",
+        "Nerve cells"
+      ],
+      "explanation": "White blood cells are part of the immune system."
+    },
+    {
+      "id": "gk-b001-0043",
+      "subskill": "science",
+      "difficulty": 2,
+      "prompt": "What part of the cell is known as its powerhouse?",
+      "answer": "Mitochondria",
+      "wrong": [
+        "Nucleus",
+        "Ribosome",
+        "Cell wall"
+      ],
+      "explanation": "Mitochondria release energy from food."
+    },
+    {
+      "id": "gk-b001-0044",
+      "subskill": "science",
+      "difficulty": 2,
+      "prompt": "Who described the three laws of motion?",
+      "answer": "Isaac Newton",
+      "wrong": [
+        "Albert Einstein",
+        "Galileo Galilei",
+        "Johannes Kepler"
+      ],
+      "explanation": "Newton published them in 1687."
+    },
+    {
+      "id": "gk-b001-0045",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "What is the SI unit of electrical resistance?",
+      "answer": "Ohm",
+      "wrong": [
+        "Volt",
+        "Ampere",
+        "Watt"
+      ],
+      "explanation": "Resistance is measured in ohms (Ω)."
+    },
+    {
+      "id": "gk-b001-0046",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "Which planet takes the shortest time to orbit the Sun?",
+      "answer": "Mercury",
+      "wrong": [
+        "Venus",
+        "Mars",
+        "Earth"
+      ],
+      "explanation": "Mercury, the closest planet, orbits in about 88 days."
+    },
+    {
+      "id": "gk-b001-0047",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "Which element has atomic number 1?",
+      "answer": "Hydrogen",
+      "wrong": [
+        "Helium",
+        "Oxygen",
+        "Carbon"
+      ],
+      "explanation": "Hydrogen has one proton."
+    },
+    {
+      "id": "gk-b001-0048",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "What is the chemical symbol for iron?",
+      "answer": "Fe",
+      "wrong": [
+        "Ir",
+        "In",
+        "Fi"
+      ],
+      "explanation": "Fe comes from the Latin word ferrum."
+    },
+    {
+      "id": "gk-b001-0049",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "Which vitamin does your skin make in sunlight?",
+      "answer": "Vitamin D",
+      "wrong": [
+        "Vitamin C",
+        "Vitamin A",
+        "Vitamin K"
+      ],
+      "explanation": "Sunlight on the skin produces vitamin D."
+    },
+    {
+      "id": "gk-b001-0050",
+      "subskill": "science",
+      "difficulty": 3,
+      "prompt": "What is the chemical formula of table salt?",
+      "answer": "NaCl",
+      "wrong": [
+        "KCl",
+        "NaOH",
+        "CaCO₃"
+      ],
+      "explanation": "Table salt is sodium chloride, NaCl."
+    },
+    {
+      "id": "gk-b001-0051",
+      "subskill": "science",
+      "difficulty": 4,
+      "prompt": "What is the pH of pure water at 25 °C?",
+      "answer": "7",
+      "wrong": [
+        "0",
+        "1",
+        "14"
+      ],
+      "explanation": "Pure water is neutral: pH 7."
+    },
+    {
+      "id": "gk-b001-0052",
+      "subskill": "science",
+      "difficulty": 4,
+      "prompt": "Which organ makes insulin?",
+      "answer": "Pancreas",
+      "wrong": [
+        "Liver",
+        "Kidney",
+        "Stomach"
+      ],
+      "explanation": "Cells in the pancreas release insulin."
+    },
+    {
+      "id": "gk-b001-0053",
+      "subskill": "science",
+      "difficulty": 4,
+      "prompt": "What shape is a DNA molecule?",
+      "answer": "Double helix",
+      "wrong": [
+        "Single spiral",
+        "Triple helix",
+        "Flat ring"
+      ],
+      "explanation": "DNA is two strands twisted into a double helix."
+    },
+    {
+      "id": "gk-b001-0054",
+      "subskill": "science",
+      "difficulty": 4,
+      "prompt": "How many bones are in an adult human body?",
+      "answer": "206",
+      "wrong": [
+        "196",
+        "216",
+        "306"
+      ],
+      "explanation": "Adults have 206 bones; babies have more that later fuse."
+    },
+    {
+      "id": "gk-b001-0055",
+      "subskill": "science",
+      "difficulty": 5,
+      "prompt": "Absolute zero (0 kelvin) is how many degrees Celsius?",
+      "answer": "−273.15 °C",
+      "wrong": [
+        "−100 °C",
+        "−459.67 °C",
+        "0 °C"
+      ],
+      "explanation": "0 K = −273.15 °C (−459.67 is the Fahrenheit value)."
+    },
+    {
+      "id": "gk-b001-0056",
+      "subskill": "culture",
+      "difficulty": 1,
+      "prompt": "How many rings are on the Olympic flag?",
+      "answer": "5",
+      "wrong": [
+        "4",
+        "6",
+        "7"
+      ],
+      "explanation": "The five rings stand for the inhabited continents."
+    },
+    {
+      "id": "gk-b001-0057",
+      "subskill": "culture",
+      "difficulty": 1,
+      "prompt": "How many strings does a standard guitar have?",
+      "answer": "6",
+      "wrong": [
+        "4",
+        "5",
+        "8"
+      ],
+      "explanation": "A standard guitar has six strings."
+    },
+    {
+      "id": "gk-b001-0058",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "The Taj Mahal is in which Indian city?",
+      "answer": "Agra",
+      "wrong": [
+        "Delhi",
+        "Jaipur",
+        "Mumbai"
+      ],
+      "explanation": "The Taj Mahal stands on the Yamuna river in Agra."
+    },
+    {
+      "id": "gk-b001-0059",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "Which Dutch artist painted “The Starry Night”?",
+      "answer": "Vincent van Gogh",
+      "wrong": [
+        "Rembrandt",
+        "Johannes Vermeer",
+        "Piet Mondrian"
+      ],
+      "explanation": "Van Gogh painted it in 1889."
+    },
+    {
+      "id": "gk-b001-0060",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "Which sport uses the words “love”, “deuce” and “advantage”?",
+      "answer": "Tennis",
+      "wrong": [
+        "Golf",
+        "Cricket",
+        "Basketball"
+      ],
+      "explanation": "In tennis, “love” means zero."
+    },
+    {
+      "id": "gk-b001-0061",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "What is the Japanese art of folding paper called?",
+      "answer": "Origami",
+      "wrong": [
+        "Ikebana",
+        "Bonsai",
+        "Haiku"
+      ],
+      "explanation": "Origami means “folding paper”."
+    },
+    {
+      "id": "gk-b001-0062",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "Which festival of lights is celebrated by Hindus, Sikhs and Jains?",
+      "answer": "Diwali",
+      "wrong": [
+        "Holi",
+        "Eid al-Fitr",
+        "Navratri"
+      ],
+      "explanation": "Diwali celebrates light winning over darkness."
+    },
+    {
+      "id": "gk-b001-0063",
+      "subskill": "culture",
+      "difficulty": 2,
+      "prompt": "In which sport can a player score a “try”?",
+      "answer": "Rugby",
+      "wrong": [
+        "Football",
+        "Cricket",
+        "Hockey"
+      ],
+      "explanation": "A try is grounding the ball over the line in rugby."
+    },
+    {
+      "id": "gk-b001-0064",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Which language has the most native speakers?",
+      "answer": "Mandarin Chinese",
+      "wrong": [
+        "English",
+        "Spanish",
+        "Hindi"
+      ],
+      "explanation": "Mandarin has the most native speakers; English the most learners."
+    },
+    {
+      "id": "gk-b001-0065",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Who composed the “Moonlight Sonata”?",
+      "answer": "Ludwig van Beethoven",
+      "wrong": [
+        "Wolfgang Amadeus Mozart",
+        "Johann Sebastian Bach",
+        "Frédéric Chopin"
+      ],
+      "explanation": "Beethoven wrote it in 1801."
+    },
+    {
+      "id": "gk-b001-0066",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Who wrote the novel “Don Quixote”?",
+      "answer": "Miguel de Cervantes",
+      "wrong": [
+        "Gabriel García Márquez",
+        "Dante Alighieri",
+        "Lope de Vega"
+      ],
+      "explanation": "Cervantes published it in two parts (1605 and 1615)."
+    },
+    {
+      "id": "gk-b001-0067",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "The epic poems the Iliad and the Odyssey are credited to whom?",
+      "answer": "Homer",
+      "wrong": [
+        "Virgil",
+        "Sophocles",
+        "Plato"
+      ],
+      "explanation": "Both are traditionally credited to the Greek poet Homer."
+    },
+    {
+      "id": "gk-b001-0068",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Which country gave the Statue of Liberty to the United States?",
+      "answer": "France",
+      "wrong": [
+        "United Kingdom",
+        "Spain",
+        "Italy"
+      ],
+      "explanation": "It was a gift from the people of France in 1886."
+    },
+    {
+      "id": "gk-b001-0069",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Which Russian author wrote “War and Peace”?",
+      "answer": "Leo Tolstoy",
+      "wrong": [
+        "Fyodor Dostoevsky",
+        "Anton Chekhov",
+        "Alexander Pushkin"
+      ],
+      "explanation": "Tolstoy published it in the 1860s."
+    },
+    {
+      "id": "gk-b001-0070",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "The Hagia Sophia is in which city?",
+      "answer": "Istanbul",
+      "wrong": [
+        "Athens",
+        "Rome",
+        "Cairo"
+      ],
+      "explanation": "It was built in Constantinople, today’s Istanbul."
+    },
+    {
+      "id": "gk-b001-0071",
+      "subskill": "culture",
+      "difficulty": 3,
+      "prompt": "Which writer created the detective Hercule Poirot?",
+      "answer": "Agatha Christie",
+      "wrong": [
+        "Arthur Conan Doyle",
+        "Dorothy L. Sayers",
+        "Raymond Chandler"
+      ],
+      "explanation": "Poirot first appeared in 1920."
+    },
+    {
+      "id": "gk-b001-0072",
+      "subskill": "culture",
+      "difficulty": 4,
+      "prompt": "Who wrote “One Hundred Years of Solitude”?",
+      "answer": "Gabriel García Márquez",
+      "wrong": [
+        "Jorge Luis Borges",
+        "Pablo Neruda",
+        "Isabel Allende"
+      ],
+      "explanation": "The Colombian writer published it in 1967."
+    },
+    {
+      "id": "gk-b001-0073",
+      "subskill": "culture",
+      "difficulty": 4,
+      "prompt": "Which composer wrote “The Four Seasons”?",
+      "answer": "Antonio Vivaldi",
+      "wrong": [
+        "Johann Sebastian Bach",
+        "George Frideric Handel",
+        "Joseph Haydn"
+      ],
+      "explanation": "Vivaldi’s violin concertos date from around 1720."
+    },
+    {
+      "id": "gk-b001-0074",
+      "subskill": "culture",
+      "difficulty": 4,
+      "prompt": "Who carved the marble statue “David” (1501–1504) in Florence?",
+      "answer": "Michelangelo",
+      "wrong": [
+        "Donatello",
+        "Bernini",
+        "Leonardo da Vinci"
+      ],
+      "explanation": "Michelangelo carved it from one block of marble."
+    }
+  ],
+  "verified": true
+}

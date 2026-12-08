@@ -1,5 +1,7 @@
 import { AREA_IDS } from '@/features/brain/areas';
+import { validateQuestions } from '@/features/brain/pack/validate';
 import type { Ratings } from '@/features/brain/rating';
+import { REVIEW_GAPS, REVIEW_MAX, type ReviewItem } from '@/features/brain/review';
 import type { Area } from '@/features/brain/types';
 import type { Calibration, Exercise } from '@/features/muscle/types';
 
@@ -16,6 +18,9 @@ export type BrainSnapshot = {
   calibrated: boolean;
   fastAnswers: number;
   seen: string[];
+  /** Mistake review (added in Phase 4b; missing in older backups). */
+  answered?: number;
+  review?: ReviewItem[];
 };
 
 type Totals = Record<Exercise, { reps: number; full: number }>;
@@ -42,7 +47,15 @@ const EXERCISES: Exercise[] = ['squat', 'jack', 'raise'];
 const CALIBRATION_KEYS = ['squatDepth', 'squatDrop', 'jackSpread', 'jackArms', 'raiseArms'] as const;
 
 export function brainSnapshot(s: BrainSnapshot): BrainSnapshot {
-  return { areas: s.areas, ratings: s.ratings, calibrated: s.calibrated, fastAnswers: s.fastAnswers, seen: s.seen };
+  return {
+    areas: s.areas,
+    ratings: s.ratings,
+    calibrated: s.calibrated,
+    fastAnswers: s.fastAnswers,
+    seen: s.seen,
+    answered: s.answered ?? 0,
+    review: s.review ?? [],
+  };
 }
 
 export function muscleSnapshot(s: MuscleSnapshot): MuscleSnapshot {
@@ -68,7 +81,28 @@ export function readBrain(data: unknown): BrainSnapshot | null {
     calibrated: data.calibrated === true,
     fastAnswers: isNum(data.fastAnswers) ? Math.max(0, Math.round(data.fastAnswers)) : 0,
     seen,
+    answered: isNum(data.answered) ? Math.max(0, Math.round(data.answered)) : 0,
+    review: readReview(data.review),
   };
+}
+
+/** Mistake-review items from a backup; anything malformed is dropped. */
+function readReview(data: unknown): ReviewItem[] {
+  if (!Array.isArray(data)) return [];
+  const out: ReviewItem[] = [];
+  for (const it of data.slice(-REVIEW_MAX)) {
+    if (!isObj(it) || !isObj(it.q) || !isNum(it.due) || !isNum(it.streak)) continue;
+    const q = it.q as unknown as ReviewItem['q'];
+    if (!AREA_IDS.includes(q.area) || typeof q.id !== 'string' || typeof q.subskill !== 'string') continue;
+    try {
+      if (validateQuestions([q]).length) continue;
+    } catch {
+      continue;
+    }
+    const streak = Math.max(0, Math.min(REVIEW_GAPS.length - 1, Math.round(it.streak)));
+    out.push({ q, due: Math.max(0, Math.round(it.due)), streak });
+  }
+  return out;
 }
 
 export function readMuscle(data: unknown): MuscleSnapshot | null {

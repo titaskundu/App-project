@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { answerRow, batches, canRetry, retryDelayMs, tollEventRow, type OutboxItem } from '../outbox';
+import { answerRow, batches, canRetry, reportRow, retryDelayMs, tollEventRow, type OutboxItem } from '../outbox';
 import { hasProgress, readBackup, readBlocker, readBrain, readMuscle } from '../snapshot';
 
 const item = (id: string, table: OutboxItem['table'], createdAt: number): OutboxItem => ({
@@ -102,6 +102,27 @@ describe('row builders', () => {
       correct: true,
       ms: 3211,
       fast: true,
+      rating: null,
+      choice: null,
+    });
+  });
+
+  it('answer row with the player rating and picked option', () => {
+    const row = answerRow(
+      { questionId: 'gk-b1-0001', area: 'gk', subskill: 'geography', difficulty: 2, correct: false, ms: 900, fast: false, rating: 1123.4, choice: 'Lyon' },
+      'toll',
+      'id5',
+      now
+    );
+    expect(row).toMatchObject({ rating: 1123, choice: 'Lyon' });
+  });
+
+  it('report row', () => {
+    expect(reportRow('gk-b1-0001', 'wrong', 'id6', now)).toEqual({
+      id: 'id6',
+      ts: '2026-11-12T08:30:00.000Z',
+      question_id: 'gk-b1-0001',
+      reason: 'wrong',
     });
   });
 });
@@ -110,9 +131,27 @@ describe('reading a backup', () => {
   it('brain: keeps valid areas and numeric ratings only', () => {
     expect(
       readBrain({ areas: ['math', 'cooking', 'gk'], ratings: { math: 1100, gk: 'x' }, calibrated: true, fastAnswers: 3.4, seen: ['a', 1] })
-    ).toEqual({ areas: ['math', 'gk'], ratings: { math: 1100 }, calibrated: true, fastAnswers: 3, seen: ['a'] });
+    ).toEqual({ areas: ['math', 'gk'], ratings: { math: 1100 }, calibrated: true, fastAnswers: 3, seen: ['a'], answered: 0, review: [] });
     expect(readBrain(null)).toBeNull();
     expect(readBrain([1, 2])).toBeNull();
+  });
+
+  it('brain: keeps valid mistake-review items only', () => {
+    const good = {
+      id: 'gk-001', area: 'gk', subskill: 'geography', type: 'mcq', prompt: 'Capital of France?',
+      options: ['Paris', 'Lyon'], answer: 'Paris', difficulty: 1, explanation: 'Paris.',
+    };
+    const b = readBrain({
+      areas: ['gk'], ratings: {}, calibrated: true, fastAnswers: 0, seen: [], answered: 12,
+      review: [
+        { q: good, due: 14, streak: 1 },
+        { q: { ...good, answer: 'Nice' }, due: 14, streak: 0 }, // answer not an option
+        { q: { ...good, area: 'cooking' }, due: 1, streak: 0 },
+        { q: good, due: 'soon', streak: 0 },
+      ],
+    });
+    expect(b?.answered).toBe(12);
+    expect(b?.review).toEqual([{ q: good, due: 14, streak: 1 }]);
   });
 
   it('muscle: fills missing totals and drops unknown moves', () => {

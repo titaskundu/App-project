@@ -12,6 +12,7 @@ import { AREAS, areaTitle } from '@/features/brain/areas';
 import { ChoiceList } from '@/features/brain/components/ChoiceList';
 import { CodeCard } from '@/features/brain/components/CodeCard';
 import { Keypad } from '@/features/brain/components/Keypad';
+import { ReportQuestion } from '@/features/brain/components/ReportQuestion';
 import { TimerBar } from '@/features/brain/components/TimerBar';
 import type { SessionMode } from '@/features/brain/history';
 import { difficultyFor, START_RATING } from '@/features/brain/rating';
@@ -147,6 +148,7 @@ export default function BrainScreen() {
               </AppText>
             )}
             <ChunkyButton label="Continue" tone={right ? 'brain' : 'danger'} onPress={s.next} />
+            <ReportQuestion key={q.id} questionId={q.id} />
           </View>
         )}
       </View>

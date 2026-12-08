@@ -11,6 +11,7 @@ type NativeAppBlocker = {
   getToday(): string;
   grantMinutes(scope: string, minutes: number, countToll: boolean): void;
   getShortFormApps(): string;
+  setRemoteRules(json: string): number;
   openApp(pkg: string): boolean;
   goHome(): void;
 };
@@ -55,6 +56,8 @@ export const AppBlocker = {
   /** Adds minutes to a scope today. countToll=false for banked practice minutes (not a toll). */
   grantMinutes: (scope: string, minutes: number, countToll = true) => Native.grantMinutes(scope, minutes, countToll),
   getShortFormApps: (): ShortFormApps => JSON.parse(Native.getShortFormApps()),
+  /** Applies downloaded Reels/Shorts rules (replace the built-in rule per app); returns how many were accepted. */
+  setRemoteRules: (rules: unknown[]) => Native.setRemoteRules(JSON.stringify(rules)),
   openApp: (pkg: string) => Native.openApp(pkg),
   goHome: () => Native.goHome(),
 };

@@ -66,6 +66,7 @@ export async function exportMyData(): Promise<void> {
     settingsAndProgress: await all('user_state'),
     tolls: await all('toll_events'),
     answers: await all('answers'),
+    questionReports: await all('question_reports'),
   };
   const file = new File(Paths.cache, `mind-muscle-sync-data-${new Date().toISOString().slice(0, 10)}.json`);
   file.create({ overwrite: true });

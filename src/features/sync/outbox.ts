@@ -5,7 +5,7 @@ import type { AnswerRecord } from '@/features/brain/types';
  * the phone first and queued here; the queue uploads when there's internet. Rows carry an id
  * made on the phone, so uploading the same row twice (after a dropped connection) is harmless.
  */
-export type OutboxTable = 'toll_events' | 'answers';
+export type OutboxTable = 'toll_events' | 'answers' | 'question_reports';
 
 export type OutboxItem = {
   id: string;
@@ -94,5 +94,12 @@ export function answerRow(
     correct: a.correct,
     ms: Math.round(a.ms),
     fast: a.fast,
+    rating: a.rating === undefined ? null : Math.max(0, Math.min(4000, Math.round(a.rating))),
+    choice: a.choice === undefined ? null : a.choice.slice(0, 60),
   };
+}
+
+/** The `question_reports` row for a "Report question" tap. */
+export function reportRow(questionId: string, reason: string, id: string, now: number): Record<string, unknown> {
+  return { id, ts: new Date(now).toISOString(), question_id: questionId, reason };
 }

@@ -35,6 +35,7 @@ object BlockerStore {
   private const val KEY_TOLLS = "tolls"
   private const val KEY_COUNTS = "counts"
   private const val KEY_HEALTH = "health"
+  private const val KEY_REMOTE_RULES = "remote_rules"
 
   private const val SHORT_SUFFIX = ":short"
 
@@ -171,6 +172,24 @@ object BlockerStore {
     if (before >= STALE_AFTER_MS) return // already flagged; no need to keep writing
     health.put(pkg, before + millis)
     p.edit().putString(KEY_HEALTH, health.toString()).apply()
+  }
+
+  /** New detection rules for this app: forget the misses counted with the old ones. */
+  @Synchronized
+  fun resetRuleHealth(ctx: Context, pkg: String) {
+    val p = prefs(ctx)
+    val health = readJson(p, KEY_HEALTH)
+    if (!health.has(pkg)) return
+    health.remove(pkg)
+    p.edit().putString(KEY_HEALTH, health.toString()).apply()
+  }
+
+  // ---- downloaded Reels/Shorts rules (see ShortFormRules.setRemote) --------
+
+  fun getRemoteRulesJson(ctx: Context): String? = prefs(ctx).getString(KEY_REMOTE_RULES, null)
+
+  fun setRemoteRulesJson(ctx: Context, json: String) {
+    prefs(ctx).edit().putString(KEY_REMOTE_RULES, json).apply()
   }
 
   fun isRulesStale(ctx: Context, pkg: String): Boolean =

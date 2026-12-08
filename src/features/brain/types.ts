@@ -35,4 +35,8 @@ export type AnswerRecord = {
   ms: number;
   /** Answered within the "fast" window (2× bonus, turned into Sparks in Phase 5). */
   fast: boolean;
+  /** The player's subskill rating just before answering (feeds the question's own rating). */
+  rating?: number;
+  /** The option picked (multiple choice only; never typed text). Feeds the "odd answers" check. */
+  choice?: string;
 };

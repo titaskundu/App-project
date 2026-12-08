@@ -10,7 +10,7 @@ import { useBrain } from '@/features/brain/store';
 import type { AnswerRecord } from '@/features/brain/types';
 import { useMuscle } from '@/features/muscle/store';
 
-import { answerRow, batches, canRetry, tollEventRow, type TollEventInput } from './outbox';
+import { answerRow, batches, canRetry, reportRow, tollEventRow, type TollEventInput } from './outbox';
 import * as outbox from './outboxDb';
 import { blockerSnapshot, brainSnapshot, muscleSnapshot, type StateKey } from './snapshot';
 import { supabase } from './supabase';
@@ -80,6 +80,14 @@ export function queueAnswer(a: AnswerRecord, mode: SessionMode): void {
   outbox.enqueue({ id, table: 'answers', payload: answerRow(a, mode, id, now), createdAt: now });
   refreshPending();
   // Answers upload with the toll result (or on the next foreground), not one by one.
+}
+
+export function queueReport(questionId: string, reason: 'wrong' | 'unclear' | 'offensive'): void {
+  const now = Date.now();
+  const id = randomUUID();
+  outbox.enqueue({ id, table: 'question_reports', payload: reportRow(questionId, reason, id, now), createdAt: now });
+  refreshPending();
+  void flush();
 }
 
 // ---- session ----------------------------------------------------------------------------------
@@ -224,10 +232,24 @@ export function startSync(): void {
   (['brain', 'muscle', 'blocker'] as const).forEach((k) => dirty.add(k));
 }
 
+const readyListeners = new Set<() => void>();
+
 /** Called by the auth gate: true once the signed-in account is ready, false on sign-out. */
 export function setAccountReady(ready: boolean): void {
+  const was = accountReady;
   accountReady = ready;
   if (ready) void flush(true);
+  if (ready && !was) readyListeners.forEach((fn) => fn());
+}
+
+export function isAccountReady(): boolean {
+  return accountReady;
+}
+
+/** Runs `fn` each time an account becomes ready (and now, if one already is). */
+export function onAccountReady(fn: () => void): void {
+  readyListeners.add(fn);
+  if (accountReady) fn();
 }
 
 /** Forget what was pushed, so the next sync re-uploads every snapshot (after an account change). */

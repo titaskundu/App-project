@@ -1,8 +1,12 @@
 package expo.modules.appblocker
 
+import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * How to recognise a short-video viewer (Instagram Reels, YouTube Shorts, Facebook Reels).
@@ -13,7 +17,9 @@ import android.view.accessibility.AccessibilityNodeInfo
  * Apps rename their internal IDs when they update, so each rule has two signals:
  *  1. viewIds:           direct find-by-ID lookups (fast, most reliable).
  *  2. selectedTabLabels: fallback. A tab with this label that is currently selected.
- * Phase 4 will let us update this list remotely (Supabase) without shipping a new app.
+ * The list below is built in. Since Phase 4b the app also downloads rules from Supabase
+ * ([setRemote]); a downloaded rule replaces the built-in one for the same app, so detection can
+ * be fixed after an app update without shipping a new version of ours.
  *
  * Labels match exactly or as a prefix before a comma, because apps add details:
  * Facebook's tab is "Reels, tab 2 of 6, 1 new".
@@ -42,7 +48,7 @@ data class ShortFormRule(
 )
 
 object ShortFormRules {
-  private val rules = listOf(
+  private val builtIn = listOf(
     // All IDs and labels below verified on a Galaxy S23 (Android 16), 2026-11-08/09.
     ShortFormRule(
       pkg = "com.instagram.android",
@@ -77,10 +83,80 @@ object ShortFormRules {
     ),
   ).associateBy { it.pkg }
 
+  /**
+   * Downloaded rules (pkg → rule). Read by the blocker's thread, replaced by the JS thread, so
+   * the whole map is swapped at once (@Volatile) instead of being changed in place.
+   */
+  @Volatile private var remote: Map<String, ShortFormRule> = emptyMap()
+  @Volatile private var loaded = false
+
+  private val rules: Map<String, ShortFormRule>
+    get() = builtIn + remote
+
   fun forPkg(pkg: String): ShortFormRule? = rules[pkg]
 
   /** pkg → feed name, for the JS side ("Reels" / "Shorts"). */
   fun feedNames(): Map<String, String> = rules.mapValues { it.value.feedName }
+
+  /** Loads the last downloaded rules from the phone's storage (once per process). */
+  fun load(ctx: Context) {
+    if (loaded) return
+    loaded = true
+    remote = parse(BlockerStore.getRemoteRulesJson(ctx))
+  }
+
+  /**
+   * Saves and applies downloaded rules (a JSON array of rule objects). Invalid entries are
+   * skipped. Returns how many rules were accepted. Apps whose rule changed get a fresh start
+   * on the "rules look broken" safety net.
+   */
+  fun setRemote(ctx: Context, json: String): Int {
+    val parsed = parse(json)
+    val before = rules
+    BlockerStore.setRemoteRulesJson(ctx, json)
+    remote = parsed
+    loaded = true
+    val after = rules
+    (before.keys + after.keys).filter { before[it] != after[it] }.forEach { BlockerStore.resetRuleHealth(ctx, it) }
+    return parsed.size
+  }
+
+  private val PKG_RE = Regex("""^[A-Za-z]\w*(\.[A-Za-z_]\w*)+$""")
+
+  private fun strings(o: JSONObject, key: String): List<String> {
+    val arr = o.optJSONArray(key) ?: return emptyList()
+    return (0 until minOf(arr.length(), 10))
+      .mapNotNull { arr.optString(it, "").trim().takeIf { s -> s.isNotEmpty() && s.length <= 200 } }
+  }
+
+  private fun optText(o: JSONObject, key: String): String? =
+    if (o.isNull(key)) null else o.optString(key, "").trim().takeIf { it.isNotEmpty() && it.length <= 200 }
+
+  /** Reads downloaded rules defensively: anything that doesn't look right is ignored. */
+  fun parse(json: String?): Map<String, ShortFormRule> {
+    if (json.isNullOrBlank()) return emptyMap()
+    val arr = try { JSONArray(json) } catch (e: Exception) { Log.w(TAG, "bad remote rules", e); return emptyMap() }
+    val out = mutableMapOf<String, ShortFormRule>()
+    for (i in 0 until minOf(arr.length(), 50)) {
+      val o = arr.optJSONObject(i) ?: continue
+      val pkg = o.optString("pkg", "")
+      val feedName = o.optString("feedName", "").trim()
+      if (!PKG_RE.matches(pkg) || feedName.isEmpty() || feedName.length > 20) continue
+      val rule = ShortFormRule(
+        pkg = pkg,
+        feedName = feedName,
+        viewIds = strings(o, "viewIds"),
+        selectedTabLabels = strings(o, "selectedTabLabels"),
+        exitTabId = optText(o, "exitTabId"),
+        exitTabLabels = strings(o, "exitTabLabels"),
+        pageId = optText(o, "pageId"),
+      )
+      // A rule must be able to recognise something.
+      if (rule.viewIds.isEmpty() && rule.selectedTabLabels.isEmpty()) continue
+      out[pkg] = rule
+    }
+    return out
+  }
 
   enum class Match { NONE, BY_ID, BY_LABEL }
 
@@ -168,4 +244,5 @@ object ShortFormRules {
   }
 
   private const val MAX_NODES = 600
+  private const val TAG = "MmsBlocker"
 }

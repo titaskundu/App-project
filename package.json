@@ -54,7 +54,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "questions": "node --no-warnings scripts/questions/qs.mts"
   },
   "private": true,
   "jest": {

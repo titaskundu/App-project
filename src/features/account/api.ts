@@ -1,6 +1,7 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 import { clearHistory } from '@/features/brain/history';
+import { clearBank } from '@/features/questions/bankDb';
 import { useBrain } from '@/features/brain/store';
 import { useMuscle } from '@/features/muscle/store';
 import * as outbox from '@/features/sync/outboxDb';
@@ -178,6 +179,7 @@ function resetLocalAccountData(): void {
   setAccountReady(false);
   outbox.clear();
   clearHistory();
+  clearBank();
   useBrain.getState().resetProgress();
   useMuscle.getState().resetAll();
   resetSnapshots();

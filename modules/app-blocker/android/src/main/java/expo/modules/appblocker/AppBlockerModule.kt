@@ -101,7 +101,17 @@ class AppBlockerModule : Module() {
     }
 
     /** JSON object of apps whose Reels/Shorts can be limited separately: { pkg: "Reels" | "Shorts" }. */
-    Function("getShortFormApps") { JSONObject(ShortFormRules.feedNames()).toString() }
+    Function("getShortFormApps") {
+      ShortFormRules.load(context)
+      JSONObject(ShortFormRules.feedNames()).toString()
+    }
+
+    /**
+     * Applies Reels/Shorts detection rules downloaded from Supabase (JSON array). They replace the
+     * built-in rule for the same app and are saved, so they survive restarts. Returns how many
+     * rules were accepted.
+     */
+    Function("setRemoteRules") { json: String -> ShortFormRules.setRemote(context, json) }
 
     /** Opens another app (used after a toll to go back to the app that was blocked). */
     Function("openApp") { pkg: String ->

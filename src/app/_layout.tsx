@@ -15,13 +15,16 @@ import { useEffect } from 'react';
 import { pendingPath } from '@/features/account/gate';
 import { useAccount } from '@/features/account/store';
 import { useAuthGate } from '@/features/account/useAuthGate';
+import { startContentRefresh } from '@/features/questions/download';
 import { startSync } from '@/features/sync/sync';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
-// Start reading the saved session right away (before the first render).
+// Start reading the saved session right away (before the first render), then keep question
+// batches and Reels rules fresh in the background.
 startSync();
+startContentRefresh();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

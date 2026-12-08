@@ -143,7 +143,36 @@ Goal: count and limit only short-video feeds, so the rest of the app (DMs, feed,
 - **Done when:** reps are counted reliably by a phone propped about 2 m away, in normal room lighting, and a Muscle toll unlocks the blocked app fully offline.
 
 ### Phase 4 — Supabase + AI
-**Split (decided 2026-11-12):** **4a** = accounts, sync and data controls (below, in progress). **4b** = AI questions (all five areas), difficulty model, Report question, coach tip, remote Reels rules. The user is rethinking *how* AI questions are generated and will propose a method; 4b's generation design waits for that.
+**Split (decided 2026-11-12):** **4a** = accounts, sync and data controls (below, done). **4b** = cloud question bank, difficulty from real answers, mistake review, Report question, remote Reels rules (design agreed 2026-12-08, below; not built yet).
+
+**4b (plan agreed 2026-12-08, the user's method):**
+- **Cloud question bank for GK, Coding and Words only.** Math and Logic stay generated on the phone (endless, offline). The starter pack stays as the offline last resort.
+- **Size:** start with about 10k questions (roughly 3–4k per area, spread across subskills × difficulty 1–5), then grow wherever real data shows a level running low.
+- **How questions are made: by Claude Code in our sessions, no Anthropic API key.** I write batches as JSON files in the repo (e.g. `content/questions/<area>/<batch>.json`). A local script (`scripts/questions/`) then:
+  1. validates the shape (reuse `validateQuestions`);
+  2. removes duplicates (normalized prompt text, against the whole bank);
+  3. runs a second, independent checking pass (I solve each question again without seeing the key; any disagreement is dropped);
+  4. uploads to Supabase.
+
+  Automatic top-ups (a scheduled cloud job) might come later, only once quality is proven.
+- **Difficulty:** the AI guesses 1–5 when writing. Then each question gets its own **Elo score from real answers** (the `answers` rows already synced in 4a), recomputed by a scheduled SQL job. A question moves to the level its score says, so the "rank" of a question comes from users, not from the guess.
+- **Database (new migration):**
+  - `questions` (id, area, subskill, type, prompt, code, options, answer, explanation, ai_difficulty, elo, difficulty, times_shown, times_correct, reports, status = live/retired, batch, created_at). Signed-in users can read live rows; only the upload script (service key on the PC, which the user handles) writes.
+  - `question_reports` (user, question, reason).
+  - Ask before `db push`, as always.
+- **Batches on the phone:**
+  - one downloaded batch of **~300 questions per area**, picked around the user's level (rating band), stored in SQLite (about 100–150 KB per area);
+  - the **next batch is fetched early** (on any connection, small) so a swap never needs internet at toll time;
+  - **swap when every question in the batch has been shown 2×, or when the user's level moves out of the batch's band**;
+  - no internet and the batch is used up → keep reusing it, then fall back to the starter pack. Tolls never wait for a download.
+  - Selection order: cloud batch → starter pack. The download uses the existing `seen` ids to avoid questions the user has already had.
+- **Repeats** give full toll credit.
+- **Mistake review (spaced repetition):** a question answered wrong comes back after about 2 questions, then 10, then 30. Each correct answer pushes it further out. After 3 correct in a row it's done. Mistakes stay on the phone (and in the backup) even after their batch is swapped out.
+- **Retiring questions:** a question is hidden automatically when it gets many reports (e.g. 3+ "wrong answer" reports) or odd stats (e.g. after 30+ answers, a wrong option is picked more often than the "right" one). Retired questions are listed for me to fix or drop in a session. When a level runs low for the most active users, the next session generates more for it.
+- **Report question button** on every Brain question (wrong answer / unclear / offensive). Queued in the outbox like other events, so it works offline.
+- **Remote Reels/Shorts rules:** `short_form_rules` table (JSON per app with a version number). The phone downloads it when online and hands it to native `ShortFormRules`; the rules built into the app stay as the fallback.
+- **Coach tip:** moved to later (not in 4b).
+- No personal data goes into question generation. Answers are used only as counts per question.
 
 **4a (plan agreed 2026-11-12):**
 - Anonymous Supabase account at first launch (never blocks the app; offline = retry later). Optional **Back up with Google** in Settings → Account & data (links Google to the same account). New phone / reinstall: Google sign-in finds the existing account, this phone's history merges in (one-time transfer token), and the user picks "Restore backup" or "Keep this phone's progress".
@@ -164,7 +193,7 @@ Goal: count and limit only short-video feeds, so the rest of the app (DMs, feed,
   - GK, Coding and Words: a second AI pass checks the answer independently, and anything it disagrees with is thrown away. Duplicates are removed.
   - In the app: a "Report question" button. Questions reported a lot are hidden automatically.
 - Questions are shared across users at the same level, so AI calls stay rare. The app downloads a batch for your picked areas ahead of time, so tolls work offline: stored AI questions → starter pack → templates.
-- Edge Function `coach-tip`: one short weekly tip based on your stats.
+- ~~Edge Function `coach-tip`: one short weekly tip based on your stats.~~ Moved to later (2026-12-08).
 - **Remote Reels/Shorts detection rules:** the app downloads the latest rules list from Supabase, so detection can be fixed after Instagram/YouTube/Facebook updates without a new app release.
 - The app syncs events when online and works fully offline.
 
@@ -230,6 +259,8 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 ### After launch (not in v1)
 - **Strict Mode (optional, decided 2026-11-08):** uses Android Device Admin so the app's Force stop and Uninstall buttons are greyed out while it's on. Needs a Google Play policy check first. In v1, Force stop is handled by clearly showing "Blocking is off" on Home and in Settings.
 - **Friends & leaderboard:** compare hours reclaimed with friends. Needs Supabase accounts, friend invites and moderation.
+- **Coach tip** (moved out of 4b on 2026-12-08): a short weekly tip based on the user's weak subskills.
+- **Automatic question top-ups:** a scheduled cloud job that generates questions when a level runs low, once the manual 4b process has proven the quality.
 
 ### Phase 7 — Launch on Google Play
 - Privacy policy (free GitHub Pages site), Data safety form (the camera runs only on the phone, nothing is uploaded), Accessibility declaration + video, store listing.
@@ -271,7 +302,11 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 - Settings: profile card → Profile screen (details, auto-sync status, change password for email users, camera consent, export, delete account, sign out). Sign-out and delete are pop-ups (`ConfirmDialog`; delete is red).
 - Database: `supabase/migrations/20261114000000_profiles.sql` pushed (profiles + RLS + `username_available`; old transfer pieces dropped). Security check 20/20.
 - Checks: tsc + eslint clean, 114 Jest tests.
-- **Left to do:** the user sets up Brevo SMTP and the Supabase settings (custom SMTP, anonymous sign-ins OFF, confirm email ON, 6-digit OTP, min password 8, email templates showing `{{ .Token }}`); then test email sign-up, log-in, forgot password and under-16 with a test address; release build test.
+- **Email setup done 2026-12-07** (in the browser with the user): Brevo SMTP (sender = the user's Gmail, rewritten by Brevo until a real domain is added before launch), anonymous sign-ins OFF, confirm email ON, min password 8 with letters + digits, email OTP length 6 (was 8), Confirm sign up / Magic link or OTP / Reset password templates show `{{ .Token }}`.
+- **Phase 4b design agreed 2026-12-08** (see Phase 4 → 4b): cloud bank for GK/Coding/Words, written by Claude Code in our sessions (no API key), ~300-question batches per area, difficulty from real answers, mistake review, Report button, remote Reels rules. **Not started; the user will say when to start coding.**
+- **Phase 4b done 2026-12-08 (✅ phone-tested, debug + release):** migration `20261208000000_phase4b.sql` pushed; `src/features/questions/`, mistake review, Report button, remote Reels rules (native `setRemoteRules`), question tool. First batches `*-b001`: 201 written, independent blind check by a helper agent kept 199 (2 ambiguous Words questions in `content/questions/rejected/`), uploaded. On the phone: batch download, cloud questions mid-session, mistakes back after 2, answers upload `rating`/`choice` and update question stats (SQL matches `stats.ts`), report reaches Supabase, YouTube Shorts detected with the downloaded rules. Not phone-tested: the offline batch swap (needs a used-up batch; covered by unit tests). Known: with fewer than ~300 questions in an area the "next" batch repeats the current one. Next: more batches toward ~10k over later sessions (avoid trick questions such as "closest star = the Sun").
+- Found 2026-12-07: the free Supabase project had **paused** after a week without use (resumed in the dashboard). Before launch: a real domain for email, and keep the project active (free projects pause after 7 days idle; real users keep it awake, but check during the closed test).
+- **Left to do (old list):** the user sets up Brevo SMTP and the Supabase settings (custom SMTP, anonymous sign-ins OFF, confirm email ON, 6-digit OTP, min password 8, email templates showing `{{ .Token }}`); then test email sign-up, log-in, forgot password and under-16 with a test address; release build test.
 
 **Phase 4a — Accounts, sync and data controls (2026-11-12): 🟢 phone-tested (Galaxy S23); awaiting the user's review.**
 - Setup done by the user: Supabase project `mind-muscle-sync` (EU Ireland, eu-west-1; anonymous sign-ins + manual linking + Google provider on), Google Cloud OAuth (Android client with the debug SHA-1, Web client). Keys in `.env.local`. Migration pushed with the CLI (`npx supabase db push --remote`); read-only checks with `npx supabase db query --remote --read-only`.
