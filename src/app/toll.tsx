@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,14 +9,16 @@ import { AppText } from '@/components/ui/AppText';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
-import { useBrain } from '@/features/brain/store';
-import { BANK_USE_MAX, BONUS_PER_EXTRA, questionCount, TOLL_MINUTES } from '@/features/brain/toll';
+import { BONUS_PER_EXTRA, questionCount, TOLL_MINUTES } from '@/features/brain/toll';
 import { AppIcon, useAppIcons } from '@/features/blocker/components/AppIcon';
 import { UsageRing } from '@/features/blocker/components/UsageRing';
 import { formatDuration, isShortScope } from '@/features/blocker/limits';
 import { FORM_BONUS, MUSCLE_TOLL_MINUTES, repsFor } from '@/features/muscle/toll';
 import { scopeLabel, useBlocker } from '@/features/blocker/store';
-import { recordTollEvent } from '@/features/sync/sync';
+import { feedBamboo } from '@/features/economy/actions';
+import { BAMBOO_ICON } from '@/features/economy/components/Bamboo';
+import { FEED_MAX, FEED_STEP } from '@/features/economy/rules';
+import { useBambooTotal } from '@/features/economy/store';
 import { colors, modeTones, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
 
@@ -25,7 +27,7 @@ const MAX_FORM_BONUS = Math.max(...FORM_BONUS.map((b) => b.minutes));
 /**
  * The Toll screen, opened by the blocker popup (mindmusclesync://toll?pkg=…&scope=…) when a
  * limit is reached. scope is the app ("pkg") or its Reels/Shorts ("pkg:short").
- * Ways to unlock: banked practice minutes, a Brain toll, a Muscle toll.
+ * Ways to unlock: feed saved Bamboo (1 Bamboo = 1 min), a Brain toll, a Muscle toll.
  *
  * One fixed screen, no scrolling: a hero (the app inside its usage ring, with the panda) takes
  * the free space, and the two tolls sit below as identical rows, so neither looks like the
@@ -36,8 +38,7 @@ export default function TollScreen() {
   const pkg = params.pkg ?? '';
   const scope = params.scope || pkg;
   const { apps, loadApps, refresh, today, targets, shortFormApps } = useBlocker();
-  const bankMinutes = useBrain((s) => s.bankAvailable());
-  const bankUse = useBrain((s) => s.bankUse);
+  const bamboo = useBambooTotal();
   const name = scopeLabel(apps, shortFormApps, scope);
   const used = today?.usage[scope] ?? 0;
   const count = isShortScope(scope) ? (today?.counts[scope] ?? 0) : 0;
@@ -78,12 +79,13 @@ export default function TollScreen() {
     else router.replace('/');
   };
 
-  const useBank = () => {
-    const minutes = bankUse(BANK_USE_MAX);
-    if (minutes > 0) {
-      recordTollEvent({ kind: 'bank', scope, minutes });
-      unlock(minutes, false);
-    }
+  // Feeding: the blocker gets the minutes from feedBamboo, so this only reopens the app.
+  const feed = (amount: number) => {
+    if (!feedBamboo(scope, amount)) return;
+    refresh();
+    if (pkg) AppBlocker.openApp(pkg);
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   };
 
   return (
@@ -118,20 +120,7 @@ export default function TollScreen() {
           </AppText>
         </View>
 
-        {bankMinutes > 0 && (
-          <Card tint={colors.sparkSoft} style={styles.bank}>
-            <Ionicons name="wallet" size={22} color={colors.sparkDark} />
-            <View style={styles.flex}>
-              <AppText variant="label" uppercase color={colors.sparkDark}>
-                {`${bankMinutes} min banked`}
-              </AppText>
-              <AppText variant="caption" color={colors.text}>
-                Earned in practice
-              </AppText>
-            </View>
-            <ChunkyButton label={`Use ${Math.min(bankMinutes, BANK_USE_MAX)} min`} tone="spark" size="sm" onPress={useBank} />
-          </Card>
-        )}
+        {bamboo >= FEED_STEP && <FeedCard bamboo={bamboo} onFeed={feed} />}
 
         <View style={styles.options}>
           <AppText variant="micro" uppercase color={colors.textMuted}>
@@ -142,7 +131,7 @@ export default function TollScreen() {
             icon="bulb"
             title="Brain"
             task={`${questions} quick questions from your topics`}
-            bonus={`+${BONUS_PER_EXTRA} min per extra answer`}
+            bonus={`+${BONUS_PER_EXTRA} Bamboo per extra answer`}
             minutes={TOLL_MINUTES}
             onPress={() => router.push({ pathname: '/brain', params: { mode: 'toll', pkg, scope } })}
           />
@@ -151,7 +140,7 @@ export default function TollScreen() {
             icon="barbell"
             title="Muscle"
             task={`${repsFor('squat', tollsToday)} squats, ${repsFor('jack', tollsToday)} jumping jacks or ${repsFor('raise', tollsToday)} arm raises`}
-            bonus={`Up to +${MAX_FORM_BONUS} min for good form`}
+            bonus={`Up to +${MAX_FORM_BONUS} Bamboo for good form`}
             minutes={MUSCLE_TOLL_MINUTES}
             onPress={() => router.push({ pathname: '/muscle', params: { mode: 'toll', pkg, scope } })}
           />
@@ -171,6 +160,48 @@ export default function TollScreen() {
         )}
       </View>
     </SafeAreaView>
+  );
+}
+
+/** Feed saved Bamboo instead of paying a toll: pick 10, 20… (up to what you hold, max 60). */
+function FeedCard({ bamboo, onFeed }: { bamboo: number; onFeed: (amount: number) => void }) {
+  const most = Math.min(FEED_MAX, Math.floor(bamboo / FEED_STEP) * FEED_STEP);
+  const [amount, setAmount] = useState(FEED_STEP);
+  const n = Math.min(amount, most);
+  return (
+    <Card tint={colors.bambooSoft} style={styles.feed}>
+      <View style={styles.feedTop}>
+        <Ionicons name={BAMBOO_ICON} size={24} color={colors.bambooDark} />
+        <View style={styles.flex}>
+          <AppText variant="label" uppercase color={colors.bambooDark}>
+            {`${bamboo} Bamboo saved`}
+          </AppText>
+          <AppText variant="caption" color={colors.text}>
+            Skip the toll: 1 Bamboo = 1 minute
+          </AppText>
+        </View>
+      </View>
+      <View style={styles.feedRow}>
+        <StepButton icon="remove" label="Less" disabled={n <= FEED_STEP} onPress={() => setAmount(Math.max(FEED_STEP, n - FEED_STEP))} />
+        <ChunkyButton label={`Feed ${n} · +${n} min`} tone="bamboo" size="sm" style={styles.flex} onPress={() => onFeed(n)} />
+        <StepButton icon="add" label="More" disabled={n >= most} onPress={() => setAmount(Math.min(most, n + FEED_STEP))} />
+      </View>
+    </Card>
+  );
+}
+
+function StepButton({ icon, label, disabled, onPress }: { icon: 'add' | 'remove'; label: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label} Bamboo`}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [styles.step, disabled && styles.stepDisabled, pressed && styles.stepPressed]}>
+      <Ionicons name={icon} size={22} color={disabled ? colors.textMuted : colors.bambooDark} />
+    </Pressable>
   );
 }
 
@@ -250,7 +281,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  bank: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  feed: { gap: space.sm, paddingVertical: space.sm },
+  feedTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  feedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  step: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.bamboo,
+    borderBottomColor: colors.bambooDark,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepPressed: { borderBottomWidth: 2, marginTop: 2 },
+  stepDisabled: { borderColor: colors.border, borderBottomColor: colors.border, borderBottomWidth: 2, marginTop: 2 },
   options: { gap: space.sm },
   row: {
     flexDirection: 'row',

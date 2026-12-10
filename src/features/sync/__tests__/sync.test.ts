@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { answerRow, batches, canRetry, reportRow, retryDelayMs, tollEventRow, type OutboxItem } from '../outbox';
-import { hasProgress, readBackup, readBlocker, readBrain, readMuscle } from '../snapshot';
+import { answerRow, bambooEventRow, batches, canRetry, reportRow, retryDelayMs, tollEventRow, type OutboxItem } from '../outbox';
+import { hasProgress, readBackup, readBlocker, readBrain, readEconomy, readMuscle } from '../snapshot';
 
 const item = (id: string, table: OutboxItem['table'], createdAt: number): OutboxItem => ({
   id,
@@ -198,5 +198,64 @@ describe('reading a backup', () => {
     expect(
       hasProgress(readBackup([{ key: 'muscle', data: { totals: { jack: { reps: 3, full: 1 } } }, updated_at: '2026-11-11T00:00:00Z' }]))
     ).toBe(true);
+  });
+});
+
+describe('Bamboo (Phase 5a)', () => {
+  it('builds bamboo_events rows', () => {
+    const row = bambooEventRow(
+      { source: 'feed', delta: { brain: -6.2, muscle: -4, neutral: 0 }, scope: 'com.a', minutes: 10 },
+      'id-1',
+      Date.UTC(2026, 11, 9)
+    );
+    expect(row).toEqual({
+      id: 'id-1',
+      ts: '2026-12-09T00:00:00.000Z',
+      source: 'feed',
+      brain: -6,
+      muscle: -4,
+      neutral: 0,
+      scope: 'com.a',
+      minutes: 10,
+      detail: {},
+    });
+    expect(bambooEventRow({ source: 'idle', delta: { brain: 0, muscle: 0, neutral: 3 } }, 'x', 0)).toMatchObject({
+      scope: null,
+      minutes: 0,
+    });
+  });
+
+  it('restores a good wallet backup and cleans a bad one', () => {
+    const good = {
+      wallet: { brain: 12, muscle: 3, neutral: 40 },
+      fedDays: { '2026-12-08': { brain: 10, muscle: 0, neutral: 0 } },
+      fedTotal: 10,
+      earnedTotal: 65,
+      freeUntil: 1_800_000_000_000,
+      week: { week: '2026-12-07', count: 2 },
+      claimedDays: ['2026-12-07'],
+    };
+    expect(readEconomy(good)).toEqual(good);
+    expect(
+      readEconomy({
+        wallet: { brain: -5, muscle: 'x', neutral: 2.6 },
+        fedDays: { nope: { brain: 1 }, '2026-12-08': 'bad' },
+        week: { week: 'monday', count: 5 },
+        freeUntil: -1,
+        claimedDays: ['2026-12-07', 3, 'x'],
+      })
+    ).toEqual({
+      wallet: { brain: 0, muscle: 0, neutral: 3 },
+      fedDays: {},
+      fedTotal: 0,
+      earnedTotal: 0,
+      freeUntil: null,
+      week: { week: '', count: 0 },
+      claimedDays: ['2026-12-07'],
+    });
+    expect(readEconomy({ fedTotal: 3 })).toBeNull();
+    const backup = readBackup([{ key: 'economy', data: good, updated_at: '2026-12-09T00:00:00Z' }]);
+    expect(backup.economy?.wallet.neutral).toBe(40);
+    expect(hasProgress(backup)).toBe(true);
   });
 });

@@ -1,31 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
+import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
 import { Screen } from '@/components/ui/Screen';
 import { useBrain } from '@/features/brain/store';
 import { CompanionHero } from '@/features/companion/components/CompanionHero';
-import { BANK_DAILY_CAP, PRACTICE_BANK_MINUTES, PRACTICE_PASS, PRACTICE_QUESTIONS } from '@/features/brain/toll';
+import { PRACTICE_PASS, PRACTICE_QUESTIONS } from '@/features/brain/toll';
 import { TodayAppsCard } from '@/features/blocker/components/TodayAppsCard';
-import { MUSCLE_PRACTICE_BANK_MINUTES } from '@/features/muscle/toll';
 import { byUrgency, scopeStatuses, worstLevel } from '@/features/blocker/limits';
 import { appLabel, useBlocker } from '@/features/blocker/store';
 import { useLiveBlocker } from '@/features/blocker/useLiveBlocker';
+import { claimMidnightBonus, collectIdle, dismissBonus, idlePileNow } from '@/features/economy/actions';
+import { BAMBOO_ICON } from '@/features/economy/components/Bamboo';
+import { IDLE_PILE_MAX, PRACTICE_BAMBOO } from '@/features/economy/rules';
+import { useBambooTotal, useEconomy } from '@/features/economy/store';
 import { colors, radius, space } from '@/theme/tokens';
 
 /**
  * Home hub: a slim stats bar, the companion hero (Phase 6's 3D panda goes in its stage), then
- * "Today's apps" and practice. Hours Reclaimed and Sparks are placeholders until the economy
- * (Phase 5) feeds real data.
+ * Bamboo cards (idle pile, midnight bonus), "Today's apps" and practice. Hours Reclaimed is a
+ * placeholder until Phase 6.
  */
 export default function HomeScreen() {
   useLiveBlocker();
   const hasTopics = useBrain((s) => s.areas.length > 0);
-  const banked = useBrain((s) => s.bankAvailable());
-  const line = useCompanionLine(banked);
+  const bamboo = useBambooTotal();
+  const line = useCompanionLine(bamboo);
+  const pile = useIdlePile();
+  const bonus = useEconomy((s) => (s.lastBonus && !s.lastBonus.seen ? s.lastBonus : null));
 
   // First launch: pick Brain topics (then the level check) before anything else.
   if (!hasTopics) return <Redirect href="/interests?first=1" />;
@@ -35,25 +42,55 @@ export default function HomeScreen() {
       {/* Slim stats bar (icon + number, like a game's top bar) */}
       <View style={styles.stats}>
         <Stat icon="time" value="0h 0m" label="Hours reclaimed" color={colors.primary} />
-        <Stat icon="flash" value="0" label="Sparks" color={colors.spark} />
-        <Stat icon="wallet" value={`${banked}m`} label="Banked minutes" color={colors.brain} />
+        <Stat icon={BAMBOO_ICON} value={String(bamboo)} label="Bamboo" color={colors.bamboo} />
       </View>
 
       {/* Hero: the companion's stage (the 3D red panda drops in here in Phase 6) */}
       <CompanionHero text={line.text} color={line.color} />
 
+      {bonus && (
+        <Card tint={colors.bambooSoft} style={styles.bambooCard}>
+          <Ionicons name="moon" size={24} color={colors.bambooDark} />
+          <View style={styles.flex}>
+            <AppText variant="label" uppercase color={colors.bambooDark}>
+              {`+${bonus.bamboo} Bamboo`}
+            </AppText>
+            <AppText variant="caption" color={colors.text}>
+              {`You stayed ${bonus.unusedMinutes} min under your limits ${bonus.day === yesterdayKey() ? 'yesterday' : 'on ' + bonus.day}.`}
+            </AppText>
+          </View>
+          <ChunkyButton label="Nice!" tone="bamboo" size="sm" onPress={dismissBonus} />
+        </Card>
+      )}
+      {pile.amount > 0 && (
+        <Card tint={colors.bambooSoft} style={styles.bambooCard}>
+          <Ionicons name={BAMBOO_ICON} size={24} color={colors.bambooDark} />
+          <View style={styles.flex}>
+            <AppText variant="label" uppercase color={colors.bambooDark}>
+              {pile.amount >= IDLE_PILE_MAX ? `Pile full · ${pile.amount} Bamboo` : `${pile.amount} Bamboo grew`}
+            </AppText>
+            <AppText variant="caption" color={colors.text}>
+              {pile.amount >= IDLE_PILE_MAX
+                ? 'Collect it so it keeps growing.'
+                : '1 every 10 min your screen is off (7:00–24:00).'}
+            </AppText>
+          </View>
+          <ChunkyButton label="Collect" tone="bamboo" size="sm" onPress={pile.collect} />
+        </Card>
+      )}
+
       {/* Live time used per blocked app */}
       <TodayAppsCard />
 
-      {/* Practice: rounds that bank minutes for later */}
+      {/* Practice: rounds that earn Bamboo for later */}
       <AppText variant="micro" uppercase color={colors.textMuted} style={styles.sectionLabel}>
-        Practice · bank minutes for later
+        Practice · earn Bamboo for later
       </AppText>
       <PracticeCard
         title="Brain"
         icon="bulb"
-        description={`${PRACTICE_QUESTIONS} quick questions. Get ${PRACTICE_PASS} right to bank time (up to ${BANK_DAILY_CAP} min a day).`}
-        reward={`+${PRACTICE_BANK_MINUTES} min`}
+        description={`${PRACTICE_QUESTIONS} quick questions. Get ${PRACTICE_PASS} right to earn Bamboo (1 Bamboo = 1 min).`}
+        reward={`+${PRACTICE_BAMBOO}`}
         color={colors.brain}
         dark={colors.brainDark}
         soft={colors.brainSoft}
@@ -64,7 +101,7 @@ export default function HomeScreen() {
         title="Muscle"
         icon="barbell"
         description="5 squats, 10 jumping jacks or 8 arm raises, counted by your camera."
-        reward={`+${MUSCLE_PRACTICE_BANK_MINUTES} min`}
+        reward={`+${PRACTICE_BAMBOO}`}
         color={colors.muscle}
         dark={colors.muscleDark}
         soft={colors.muscleSoft}
@@ -76,7 +113,7 @@ export default function HomeScreen() {
 }
 
 /** What the companion says, from today's state (most important thing first). */
-function useCompanionLine(banked: number): { text: string; color: string } {
+function useCompanionLine(bamboo: number): { text: string; color: string } {
   const { apps, targets, today, accessibilityOn } = useBlocker();
   const pkgs = byUrgency(targets, today);
   if (pkgs.length === 0) return { text: "Pick the apps you scroll too much. I'll keep watch.", color: colors.primary };
@@ -86,8 +123,42 @@ function useCompanionLine(banked: number): { text: string; color: string } {
   const name = appLabel(apps, top);
   if (level === 'over') return { text: `${name} is out of time. Pay a quick toll to get back in.`, color: colors.danger };
   if (level === 'near') return { text: `Careful, ${name} is almost out of time.`, color: colors.warn };
-  if (banked > 0) return { text: `All within limits, and ${banked} min banked. Nice!`, color: colors.brain };
-  return { text: 'All within limits. A practice round banks minutes for later.', color: colors.brain };
+  if (bamboo > 0) return { text: `All within limits, and ${bamboo} Bamboo saved. Nice!`, color: colors.brain };
+  return { text: 'All within limits. A practice round earns Bamboo for later.', color: colors.brain };
+}
+
+function yesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * The idle pile (read from the blocker every 30 s while Home is open), plus the midnight bonus
+ * check, both when Home gets focus and when the app comes back to the front.
+ */
+function useIdlePile(): { amount: number; collect: () => void } {
+  const [amount, setAmount] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      const check = () => {
+        claimMidnightBonus();
+        setAmount(idlePileNow());
+      };
+      check();
+      const timer = setInterval(() => setAmount(idlePileNow()), 30_000);
+      const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+      return () => {
+        clearInterval(timer);
+        sub.remove();
+      };
+    }, [])
+  );
+  const collect = () => {
+    collectIdle();
+    setAmount(idlePileNow());
+  };
+  return { amount, collect };
 }
 
 /** One stat in the top bar: a colored icon and a bold number (its name is read out by screen readers). */
@@ -159,9 +230,9 @@ function PracticeCard({
             </AppText>
             <Chip
               label={reward}
-              icon={disabled ? 'time' : 'wallet'}
-              color={disabled ? dark : colors.sparkDark}
-              bg={disabled ? colors.surface : colors.sparkSoft}
+              icon={disabled ? 'time' : BAMBOO_ICON}
+              color={disabled ? dark : colors.bambooDark}
+              bg={disabled ? colors.surface : colors.bambooSoft}
             />
           </View>
           <AppText variant="caption" color={colors.text}>
@@ -186,6 +257,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.sm },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
   sectionLabel: { marginTop: space.xs },
+  bambooCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
   practice: {
     gap: space.md,
     padding: space.md,

@@ -6,14 +6,13 @@ import type { Exercise, Tip } from './types';
  * - Each toll already paid today (Brain or Muscle) adds one step, up to double.
  * - A pass unlocks 10 min (same as Brain) plus a form bonus: ≥80% full-form reps → +5,
  *   ≥50% → +2.
- * - Practice: the 1st-toll size; banks minutes like Brain practice.
+ * - Practice: the 1st-toll size; pays Bamboo (economy/rules.ts).
  */
 export const MUSCLE_TOLL_MINUTES = 10;
 export const FORM_BONUS = [
   { share: 0.8, minutes: 5 },
   { share: 0.5, minutes: 2 },
 ] as const;
-export const MUSCLE_PRACTICE_BANK_MINUTES = 5;
 
 export const EXERCISES: Record<Exercise, { base: number; step: number }> = {
   squat: { base: 5, step: 1 },

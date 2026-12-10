@@ -15,6 +15,7 @@ import { useEffect } from 'react';
 import { pendingPath } from '@/features/account/gate';
 import { useAccount } from '@/features/account/store';
 import { useAuthGate } from '@/features/account/useAuthGate';
+import { initEconomy, oldBankedMinutes } from '@/features/economy/actions';
 import { startContentRefresh } from '@/features/questions/download';
 import { startSync } from '@/features/sync/sync';
 import { colors } from '@/theme/tokens';
@@ -25,6 +26,8 @@ SplashScreen.preventAutoHideAsync();
 // batches and Reels rules fresh in the background.
 startSync();
 startContentRefresh();
+// Bamboo: start the free days for a new setup; turn old banked minutes into Bamboo (once).
+initEconomy(oldBankedMinutes());
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

@@ -200,6 +200,50 @@ Goal: count and limit only short-video feeds, so the rest of the app (DMs, feed,
 ### Phase 5 — Economy: Bamboo, Gems, shop (plan agreed 2026-11-14, build after 4b)
 Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbers below are **starting values to tune** while building.
 
+**Decisions 2026-12-08 (these override the text below where they differ)**
+- **Split:** **5a Bamboo** (earning, feeding, idle farming, midnight bonus, paid limit changes, ledger + sync; fully offline, no money) → review → **5b Gems + shop** (server Gem ledger, milestone + welcome Gems, Gems → Bamboo, shop).
+- **Real-money Gem purchases (RevenueCat + Play Billing) move to Phase 7**, when the app goes onto a Play testing track anyway. Phase 5 builds everything else around Gems.
+- **Shop in 5b:** the real shop with non-panda items (profile banners, avatar frames, toll-screen color themes); panda outfits slot in during Phase 6.
+- **Free daily skips are dropped.** Feeding saved Bamboo is the way to skip a toll.
+- **Colors:** Bamboo = bamboo green `#6BBF59` (darker edge ~`#4E9A40`), Gems = violet `#8B5CF6` (edge ~`#6D3FD9`). Keep the green clearly apart from teal Brain and from Duolingo's green; check contrast on cream.
+- **Numbers:** idle farming **1 Bamboo per 10 min**, uncollected pile max **60**; midnight bonus **1 per 5 unused min, max 30**; paid limit changes **30 → 60 → 120** Bamboo per change in a week (per +15 min step or removed app), reset Monday; 7 free days after setup (for existing users: from the day 5a is installed).
+- **Practice** earns **5 Bamboo + bonus** for a passed round (fixed size, no daily cap), half a toll, so tolls stay the best deal.
+- **Feeding from the blocker** happens on the **Toll screen only** (the native popup is unchanged in 5a).
+
+#### 5a build plan (agreed 2026-12-08)
+**Rules** (new `src/features/economy/`, pure + unit-tested in `rules.ts`):
+- Kinds: `brain`, `muscle`, `neutral`. Brain toll/practice → brain; Muscle → muscle; idle, midnight bonus, migration (and later Gems) → neutral.
+- Earn: toll pass = 10 + the existing bonus (Brain "Keep going" +2 per extra right answer, max 10; Muscle form +2/+5). Practice pass = 5 + half bonus (Brain "Keep going" +1 per extra right, max 5; Muscle form +1/+3). Repeat tolls still grow in size as today.
+- Feed: 1 Bamboo = 1 min for one scope today. A toll pass **auto-feeds 10 from the Bamboo that toll just earned** (so a Brain toll feeds Brain and the look follows the effort); every other feed takes from all three kinds **in proportion to what you hold** (largest-remainder rounding, never negative).
+- Idle (changed 2026-12-10 after phone testing; the first version paid for screen-on time outside limited apps, ~10 h = 60 Bamboo on a heavy day): 1 per 10 min of **screen-off** time, only between **07:00 and 24:00** (sleep doesn't fill it), only stretches of **5+ min**, uncollected pile max 60; time past the cap is not counted.
+- Midnight bonus: for each finished day, sum over every limit of `max(0, limit − used)` where the scope got no extra time that day; 1 per 5 min, max 30; claimed once per date (up to the last 7 days, so a day without opening the app isn't lost).
+- Limit changes: lowering a limit or adding an app is free; raising (each +15 min step) or removing an app is one paid change; the n-th paid change in a week costs 30 → 60 → 120 (then stays 120); the count resets Monday 00:00 local. Everything free until `freeUntil` (setup + 7 days; existing users: 5a install + 7 days).
+- Migration: today's banked practice minutes → neutral Bamboo 1:1, once.
+
+**State:**
+- ~~`economy/ledger.ts` local events DB~~ Simplified while building: every wallet change goes straight to the sync outbox (`bamboo_events` `{id uuid, ts, source, brain, muscle, neutral (signed), scope?, minutes?}`); the server keeps the history, the phone keeps the wallet.
+- `economy/store.ts` (Zustand, kv-store): balances per kind, fed-per-day for the last 30 days (Brain/Muscle/neutral; input for the Phase 6 panda style/mood), `freeUntil`, this week's paid-change count, claimed bonus dates. Actions `earn`, `feed(scope, amount)`, `collectIdle`, `claimMidnight`, `payLimitChange`.
+- Removed: the Brain store's minute bank (`bankAdd/bankUse/bankAvailable`, `practiceReward`, `BANK_*`), the toll event kind `bank` for new events (old rows stay).
+
+**Native (`modules/app-blocker`, explained in plain terms when built):**
+- `BlockerService`: screen off/on broadcast receiver; `BlockerStore.screenOff` saves `off_since`, `screenOn` credits the daytime part of a 5+ min stretch to `idle_ms`.
+- `BlockerStore`: `idle_ms` (stops growing at 60 × 10 min), and at the midnight reset it saves a **day summary** (date, usage, extra, targets) into `days` (last 7) before clearing today.
+- Module: `getEconomyJson()` → `{ idleMs, days }`, `takeIdle(bamboo)` (subtracts `bamboo × 10 min`, keeps the remainder).
+
+**Supabase:** migration `phase5a.sql`: `bamboo_events` (uuid pk from the phone, `user_id default auth.uid()`, ts, source check list, brain/muscle/neutral int, scope, minutes), RLS insert/select own rows. Ask before pushing.
+
+**Sync + backup:** outbox `bamboo_events`; the `user_state` snapshot gets an `economy` part (balances, fed days, freeUntil, week count, claimed dates), validated on restore like the Brain part; export includes it.
+
+**Screens:**
+- Tokens: `bamboo` `#6BBF59` + dark/soft; a `BambooAmount` piece (leaf icon + number) used everywhere.
+- Toll screen: the "banked minutes" card becomes **"Feed 🎋 → +min"** when you hold 10+, with −/+ in steps of 10 up to your balance (max 60).
+- Toll result (Brain/Muscle): "Earned 14 🎋 · fed 10 → +10 min", then **"Feed more: +10 min for 10 🎋"** while you hold 10+.
+- Practice result: "+5 🎋 saved" (+ bonus).
+- Home: Bamboo replaces "Banked minutes" in the stats bar; an **idle pile** card "Collect 12 🎋" (shows the cap when full); a one-time "Yesterday you stayed 40 min under your limits → +8 🎋" card for the midnight bonus.
+- Limit sheet: before Save it shows "Free until 15 Dec" or "This change costs 30 🎋 (next: 60)", disables Save with "Need 18 more 🎋" when short, and asks for confirmation on paid changes. Removing an app on Blocked apps goes through the same check.
+
+**Verification:** `npx tsc --noEmit`, `npx eslint src`, `npx jest` (new tests: earn/feed/proportional rounding, auto-feed kind, idle pile, midnight bonus incl. extra-time days and the 30 cap, limit pricing incl. Monday reset and free period, migration, snapshot validation), Kotlin compile. Phone (debug, then release): toll → auto-feed → feed more; feed from the Toll screen without a toll; idle pile grows only with the screen on and limited apps closed; midnight bonus next morning; paid limit raise / removal, free lowering; backup restore keeps the balance.
+
 **Two currencies**
 - **Bamboo** 🎋 = the time currency. Earned by tolls, practice and idle farming; also bought with Gems. Lives **on the phone** (earned and spent offline, synced through the outbox like toll events). Cheating it only cheats yourself.
 - **Gems** 💎 = the premium currency. Bought with real money (Play Billing via RevenueCat; ₹ and € price tables) or earned from rare milestones. Lives **on the server** (Supabase ledger, purchases verified by a RevenueCat webhook → Edge Function). Gems → Bamboo and Gem shop purchases need internet; earning and spending Bamboo never does.
@@ -242,7 +286,7 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 - Existing users: banked minutes → Bamboo 1:1.
 - Toll Complete screen shows Bamboo earned (with the 🧠/💪 split) and what was fed.
 - Home: Hours Reclaimed + Bamboo + Gems in the stats bar; Monday weekly recap card.
-- **Open for when we build it:** Bamboo and Gem colors (show the user swatches); exact numbers; whether free daily skips survive (probably not, since Bamboo replaces them).
+- ~~Open for when we build it: colors, exact numbers, free daily skips~~ Decided 2026-12-08 (see the top of this phase).
 
 ### Phase 6 — Mascot, onboarding, stats, polish
 - Red panda: AI-generated 3D-style images in a fixed pose for each state, with outfits as aligned layers on top. Idle float and tap-bounce animations. States follow the Phase 5 economy: a style from the Brain/Muscle Bamboo mix (sage → brainy → zen → sporty → muscular), growth tiers from total Bamboo fed, and moods from today's usage (proud / full / grumpy-imbalanced).
@@ -305,6 +349,16 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 - **Email setup done 2026-12-07** (in the browser with the user): Brevo SMTP (sender = the user's Gmail, rewritten by Brevo until a real domain is added before launch), anonymous sign-ins OFF, confirm email ON, min password 8 with letters + digits, email OTP length 6 (was 8), Confirm sign up / Magic link or OTP / Reset password templates show `{{ .Token }}`.
 - **Phase 4b design agreed 2026-12-08** (see Phase 4 → 4b): cloud bank for GK/Coding/Words, written by Claude Code in our sessions (no API key), ~300-question batches per area, difficulty from real answers, mistake review, Report button, remote Reels rules. **Not started; the user will say when to start coding.**
 - **Phase 4b done 2026-12-08 (✅ phone-tested, debug + release):** migration `20261208000000_phase4b.sql` pushed; `src/features/questions/`, mistake review, Report button, remote Reels rules (native `setRemoteRules`), question tool. First batches `*-b001`: 201 written, independent blind check by a helper agent kept 199 (2 ambiguous Words questions in `content/questions/rejected/`), uploaded. On the phone: batch download, cloud questions mid-session, mistakes back after 2, answers upload `rating`/`choice` and update question stats (SQL matches `stats.ts`), report reaches Supabase, YouTube Shorts detected with the downloaded rules. Not phone-tested: the offline batch swap (needs a used-up batch; covered by unit tests). Known: with fewer than ~300 questions in an area the "next" batch repeats the current one. Next: more batches toward ~10k over later sessions (avoid trick questions such as "closest star = the Sun").
+- **Phase 5a built 2026-12-08, phone-tested 2026-12-09/10 (🟡 one check left, then the user's review; branch `phase-5a`, uncommitted):** `src/features/economy/` (rules, store, actions), native idle time + day summaries in the blocker, Toll screen Feed card, toll/practice results pay Bamboo (toll auto-feeds 10, "Feed more"), Home Bamboo stat + idle pile + midnight bonus cards, limit prices in the Limit sheet / Stop blocking / app picker, Bamboo in backup + export, old banked minutes → Bamboo once. Migration `20261209000000_phase5a.sql` **pushed** 2026-12-08. tsc, eslint, 147 Jest tests pass.
+  - **Verified on the phone (Galaxy S23):** Brain practice +5 each (3 rounds), idle Collect, Toll screen Feed card (10 Bamboo → +10 min Reels, taken in proportion), Brain toll with Bamboo ("You earned 10 Bamboo: 10 feeds 10 minutes", "Feed 10 more" correctly hidden under 10 saved, "Keep going · +2 each"; blocker extra +10 min, toll count 1), `bamboo_events` + `toll_events` + `economy` snapshot reach Supabase, midnight bonus correctly 0 for 2026-12-08, release build (starts without Metro, data kept).
+  - **Fixed during testing:** (1) after `adb install` the blocker sat in "Crashed services" and its ticker kept adding idle time blind → idle only counted while it could see the front app (later replaced by screen-off farming); (2) feeds now upload at once (`queueBambooEvent` flushes on `feed`), since feeding opens the fed app and Android pauses JS timers in the background.
+  - **Changed 2026-12-10 (user's call):** idle farming now pays for **screen-off** time only (07:00–24:00 local, stretches of 5+ min, 1 per 10 min, pile max 60). Reason: screen-on farming paid ~60 Bamboo for a heavy-use day (10.6 h unlocked per Android's usage stats, matching the app's 55). Release build with this installed 2026-12-10 02:48; the old 55-Bamboo pile was kept.
+  - **To test next session (the morning after 2026-12-10):**
+    1. The phone was left asleep from ~02:49. After the user first uses it in the morning: `adb logcat -s MmsBlocker | grep "screen-off farming"` should show one line crediting only the time **after 07:00** (e.g. screen on at 09:00 → ~7200 s = 12 Bamboo); nothing for the night part. Release build: no `run-as`, so check Home's idle card: it should read 55 + that amount (if the log rotated, the card alone is enough).
+    2. A short break: screen off under 5 min during the day → no log line, pile unchanged.
+    3. A daytime break of 5+ min → one log line with its length; pile +1 per 10 min.
+    4. Optional: the midnight bonus on a day with unused limit minutes (bonus card on Home the next morning); paid limit prices after the free week ends 2026-12-15 (or shorten it on a debug build).
+    5. Then stop for the user's review of 5a, and commit `phase-5a` only when asked.
 - Found 2026-12-07: the free Supabase project had **paused** after a week without use (resumed in the dashboard). Before launch: a real domain for email, and keep the project active (free projects pause after 7 days idle; real users keep it awake, but check during the closed test).
 - **Left to do (old list):** the user sets up Brevo SMTP and the Supabase settings (custom SMTP, anonymous sign-ins OFF, confirm email ON, 6-digit OTP, min password 8, email templates showing `{{ .Token }}`); then test email sign-up, log-in, forgot password and under-16 with a test address; release build test.
 

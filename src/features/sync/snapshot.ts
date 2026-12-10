@@ -3,14 +3,16 @@ import { validateQuestions } from '@/features/brain/pack/validate';
 import type { Ratings } from '@/features/brain/rating';
 import { REVIEW_GAPS, REVIEW_MAX, type ReviewItem } from '@/features/brain/review';
 import type { Area } from '@/features/brain/types';
+import { FED_DAYS_KEEP, KINDS, type Wallet } from '@/features/economy/rules';
+import type { EconomyData } from '@/features/economy/store';
 import type { Calibration, Exercise } from '@/features/muscle/types';
 
 /**
- * Backup snapshots of the phone's three stores (pure, unit-tested). They're uploaded to
+ * Backup snapshots of the phone's stores (pure, unit-tested). They're uploaded to
  * `user_state` a few seconds after a change and read back on a new phone. Reading is defensive:
  * anything that doesn't look right is dropped rather than restored.
  */
-export type StateKey = 'brain' | 'muscle' | 'blocker';
+export type StateKey = 'brain' | 'muscle' | 'blocker' | 'economy';
 
 export type BrainSnapshot = {
   areas: Area[];
@@ -39,6 +41,8 @@ export type Backup = {
   brain?: BrainSnapshot;
   muscle?: MuscleSnapshot;
   blocker?: BlockerSnapshot;
+  /** Bamboo wallet (Phase 5a; missing in older backups). */
+  economy?: EconomyData;
   /** Newest updated_at across the snapshots (ms), for "Found your backup from …". */
   updatedAt: number;
 };
@@ -64,6 +68,18 @@ export function muscleSnapshot(s: MuscleSnapshot): MuscleSnapshot {
 
 export function blockerSnapshot(targets: Record<string, number>): BlockerSnapshot {
   return { targets };
+}
+
+export function economySnapshot(s: EconomyData): EconomyData {
+  return {
+    wallet: s.wallet,
+    fedDays: s.fedDays,
+    fedTotal: s.fedTotal,
+    earnedTotal: s.earnedTotal,
+    freeUntil: s.freeUntil,
+    week: s.week,
+    claimedDays: s.claimedDays,
+  };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -134,6 +150,48 @@ export function readBlocker(data: unknown): BlockerSnapshot | null {
   return { targets };
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_BAMBOO = 1_000_000;
+
+function readWallet(data: unknown): Wallet | null {
+  if (!isObj(data)) return null;
+  const w = {} as Wallet;
+  for (const k of KINDS) {
+    const v = data[k];
+    w[k] = isNum(v) ? Math.max(0, Math.min(MAX_BAMBOO, Math.round(v))) : 0;
+  }
+  return w;
+}
+
+export function readEconomy(data: unknown): EconomyData | null {
+  if (!isObj(data)) return null;
+  const wallet = readWallet(data.wallet);
+  if (!wallet) return null;
+  const fedDays: Record<string, Wallet> = {};
+  if (isObj(data.fedDays)) {
+    const days = Object.keys(data.fedDays).filter((d) => DAY_RE.test(d)).sort().slice(-FED_DAYS_KEEP);
+    for (const d of days) {
+      const w = readWallet(data.fedDays[d]);
+      if (w) fedDays[d] = w;
+    }
+  }
+  const count = (v: unknown) => (isNum(v) ? Math.max(0, Math.min(MAX_BAMBOO * 10, Math.round(v))) : 0);
+  const week = isObj(data.week) && typeof data.week.week === 'string' && DAY_RE.test(data.week.week)
+    ? { week: data.week.week, count: Math.min(100, count(data.week.count)) }
+    : { week: '', count: 0 };
+  return {
+    wallet,
+    fedDays,
+    fedTotal: count(data.fedTotal),
+    earnedTotal: count(data.earnedTotal),
+    freeUntil: isNum(data.freeUntil) && data.freeUntil > 0 ? data.freeUntil : null,
+    week,
+    claimedDays: Array.isArray(data.claimedDays)
+      ? data.claimedDays.filter((d): d is string => typeof d === 'string' && DAY_RE.test(d)).slice(-14)
+      : [],
+  };
+}
+
 /** Builds a Backup from `user_state` rows (unknown keys and bad data are ignored). */
 export function readBackup(rows: { key: string; data: unknown; updated_at: string }[]): Backup {
   const backup: Backup = { updatedAt: 0 };
@@ -142,6 +200,7 @@ export function readBackup(rows: { key: string; data: unknown; updated_at: strin
     if (row.key === 'brain') backup.brain = readBrain(row.data) ?? undefined;
     else if (row.key === 'muscle') backup.muscle = readMuscle(row.data) ?? undefined;
     else if (row.key === 'blocker') backup.blocker = readBlocker(row.data) ?? undefined;
+    else if (row.key === 'economy') backup.economy = readEconomy(row.data) ?? undefined;
     else continue;
     if (Number.isFinite(t)) backup.updatedAt = Math.max(backup.updatedAt, t);
   }
@@ -153,5 +212,6 @@ export function hasProgress(b: Backup): boolean {
   const brain = !!b.brain && (b.brain.areas.length > 0 || Object.keys(b.brain.ratings).length > 0);
   const muscle = !!b.muscle && (b.muscle.checked.length > 0 || EXERCISES.some((e) => b.muscle!.totals[e].reps > 0));
   const blocker = !!b.blocker && Object.keys(b.blocker.targets).length > 0;
-  return brain || muscle || blocker;
+  const economy = !!b.economy && b.economy.earnedTotal > 0;
+  return brain || muscle || blocker || economy;
 }

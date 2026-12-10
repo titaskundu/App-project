@@ -5,7 +5,7 @@
  * - A pass unlocks 10 minutes. "Keep going" adds BONUS_PER_EXTRA per extra right answer,
  *   up to MAX_BONUS per toll.
  * - Repeats also make questions harder (difficultyBump).
- * - Practice rounds bank minutes for later, up to BANK_DAILY_CAP per day.
+ * - A passed toll or practice round pays Bamboo (economy/rules.ts, Phase 5a).
  */
 export const BASE_QUESTIONS = 3;
 export const MAX_QUESTIONS = 8;
@@ -16,9 +16,6 @@ export const MAX_EXTRA_QUESTIONS = MAX_BONUS / BONUS_PER_EXTRA;
 
 export const PRACTICE_QUESTIONS = 5;
 export const PRACTICE_PASS = 4;
-export const PRACTICE_BANK_MINUTES = 5;
-export const BANK_DAILY_CAP = 20;
-export const BANK_USE_MAX = 10;
 
 export const CALIBRATION_SECONDS = 60;
 
@@ -41,15 +38,9 @@ export function difficultyBump(tollsToday: number): number {
   return Math.min(2, Math.floor(Math.max(0, tollsToday) / 2));
 }
 
-/** Minutes unlocked by a passed toll with `extraCorrect` right answers after "Keep going". */
+/** Bamboo (≈ minutes) earned by a passed toll with `extraCorrect` right answers after "Keep going". */
 export function tollReward(extraCorrect: number): number {
   return TOLL_MINUTES + Math.min(MAX_BONUS, Math.max(0, extraCorrect) * BONUS_PER_EXTRA);
-}
-
-/** Minutes a practice round adds to the bank, given what was already banked today. */
-export function practiceReward(passedRound: boolean, bankedToday: number): number {
-  if (!passedRound) return 0;
-  return Math.max(0, Math.min(PRACTICE_BANK_MINUTES, BANK_DAILY_CAP - bankedToday));
 }
 
 /** Seconds allowed per question, by kind. Long word problems (aptitude, puzzles) get more time. */
@@ -63,7 +54,7 @@ export function timeLimitSeconds(q: { type: 'numeric' | 'mcq'; code?: string; pr
 /** Share of the time limit that counts as a fast answer. */
 export const FAST_SHARE = 0.4;
 
-/** Answered within the first 40% of the time limit → "fast" (2× bonus, Sparks in Phase 5). */
+/** Answered within the first 40% of the time limit → "fast" . */
 export function isFast(ms: number, limitSeconds: number): boolean {
   return ms <= limitSeconds * 1000 * FAST_SHARE;
 }

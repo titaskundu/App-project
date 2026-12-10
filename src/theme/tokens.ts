@@ -1,7 +1,8 @@
 /**
  * Mind-Muscle Sync design tokens.
  * One source of truth for color, type, spacing and shape.
- * Do NOT use Duolingo-like greens. Brain = teal, Muscle = coral, Sparks = gold.
+ * Do NOT use Duolingo-like greens. Brain = teal, Muscle = coral, gold = rewards/bonuses.
+ * Bamboo (Phase 5a) is the one green: a soft bamboo green the user picked, with navy text on it.
  */
 
 export const colors = {
@@ -18,9 +19,13 @@ export const colors = {
   brainDark: '#0F8F82',
   brainSoft: '#CCFBF1',
 
-  spark: '#F5B700', // gold — Sparks currency / rewards
+  spark: '#F5B700', // gold — rewards / bonuses
   sparkDark: '#C99400',
   sparkSoft: '#FFF4CC',
+
+  bamboo: '#6BBF59', // bamboo green — Bamboo currency (navy text on it, not white)
+  bambooDark: '#3F8A33', // edge, and text/icons on bambooSoft
+  bambooSoft: '#E6F4E1',
 
   // Surfaces
   background: '#FAF7F2', // warm cream
@@ -108,6 +113,7 @@ export const tones = {
   brain: { bg: colors.brain, edge: colors.brainDark, fg: colors.textOnColor },
   muscle: { bg: colors.muscle, edge: colors.muscleDark, fg: colors.textOnColor },
   spark: { bg: colors.spark, edge: colors.sparkDark, fg: colors.text },
+  bamboo: { bg: colors.bamboo, edge: colors.bambooDark, fg: colors.text },
   danger: { bg: colors.danger, edge: colors.dangerDark, fg: colors.textOnColor },
   neutral: { bg: colors.surface, edge: colors.border, fg: colors.primary },
   // White button with red text, for destructive actions that open a confirmation.

@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Chip } from '@/components/ui/Chip';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
-import { useBrain } from '@/features/brain/store';
 import { scopeLabel, useBlocker } from '@/features/blocker/store';
 import { RepRing } from '@/features/muscle/components/RepRing';
 import { SkeletonOverlay } from '@/features/muscle/components/SkeletonOverlay';
@@ -20,15 +19,17 @@ import {
   EXERCISE_TEXT,
   EXERCISES,
   formBonus,
-  MUSCLE_PRACTICE_BANK_MINUTES,
   MUSCLE_TOLL_MINUTES,
-  muscleReward,
   repsFor,
   TIP_TEXT,
 } from '@/features/muscle/toll';
 import { simFrame } from '@/features/muscle/testing/fakePose';
 import type { Exercise } from '@/features/muscle/types';
 import { useMuscleSession, type Interruption } from '@/features/muscle/useMuscleSession';
+import { earnBamboo, feedBamboo, payTollWithBamboo } from '@/features/economy/actions';
+import { BambooChip } from '@/features/economy/components/Bamboo';
+import { FEED_MAX, FEED_STEP, musclePracticeBamboo, muscleTollBamboo, PRACTICE_BAMBOO, TOLL_BAMBOO } from '@/features/economy/rules';
+import { useBambooTotal } from '@/features/economy/store';
 import { recordTollEvent } from '@/features/sync/sync';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
@@ -124,8 +125,8 @@ function Picker({
     mode === 'calibration'
       ? 'Do one slow rep so I learn your range. Pick a move:'
       : mode === 'toll'
-        ? `Unlock ${MUSCLE_TOLL_MINUTES} min, plus up to +5 for good form.`
-        : `Bank +${MUSCLE_PRACTICE_BANK_MINUTES} min for later.`;
+        ? `Unlock ${MUSCLE_TOLL_MINUTES} min, plus up to +5 Bamboo for good form.`
+        : `Earn ${PRACTICE_BAMBOO} Bamboo, plus up to +3 for good form.`;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -465,27 +466,34 @@ function Result({
   const name = scopeLabel(apps, shortFormApps, scope);
   const text = EXERCISE_TEXT[exercise];
 
-  // Practice: bank minutes exactly once per set.
-  const bankedOnce = useRef(false);
-  const [banked, setBanked] = useState(0);
-  useEffect(() => {
-    if (mode === 'practice' && !bankedOnce.current) {
-      bankedOnce.current = true;
-      const added = useBrain.getState().bankAdd(MUSCLE_PRACTICE_BANK_MINUTES);
-      setBanked(added);
-      recordTollEvent({ kind: 'muscle', mode: 'practice', passed: true, minutes: added, exercise, reps, fullReps });
-    }
-  }, [mode, exercise, reps, fullReps]);
+  const bamboo = useBambooTotal();
 
-  const minutes = muscleReward(fullReps, reps);
+  // Practice: earn Bamboo exactly once per set.
+  const earnedOnce = useRef(false);
+  const practiceEarned = musclePracticeBamboo(fullReps, reps);
+  useEffect(() => {
+    if (mode === 'practice' && !earnedOnce.current) {
+      earnedOnce.current = true;
+      earnBamboo('muscle', practiceEarned, 'muscle_practice', { exercise, reps, fullReps });
+      recordTollEvent({ kind: 'muscle', mode: 'practice', passed: true, minutes: 0, exercise, reps, fullReps });
+    }
+  }, [mode, exercise, reps, fullReps, practiceEarned]);
+
+  // A toll: its Bamboo is earned on claim; 10 is fed at once, and "Feed more" adds saved Bamboo.
+  const tollEarned = muscleTollBamboo(fullReps, reps);
   const bonus = formBonus(fullReps, reps);
+  const [feedMore, setFeedMore] = useState(0);
+  const spare = bamboo + tollEarned - TOLL_BAMBOO - feedMore;
+  const canFeedMore = !!scope && spare >= FEED_STEP && TOLL_BAMBOO + feedMore + FEED_STEP <= FEED_MAX;
+  const minutes = TOLL_BAMBOO + feedMore;
   const leaveAll = () => {
     if (router.canDismiss()) router.dismissAll();
     else router.replace('/');
   };
   const claim = () => {
-    if (scope) AppBlocker.grantMinutes(scope, minutes, true);
-    recordTollEvent({ kind: 'muscle', mode: 'toll', scope, passed: true, minutes, exercise, reps, fullReps });
+    payTollWithBamboo(scope, 'muscle', tollEarned, 'muscle_toll', { exercise, reps, fullReps });
+    if (feedMore > 0 && scope) feedBamboo(scope, feedMore);
+    recordTollEvent({ kind: 'muscle', mode: 'toll', scope, passed: true, minutes: scope ? minutes : 0, exercise, reps, fullReps });
     refresh();
     if (pkg) AppBlocker.openApp(pkg);
     leaveAll();
@@ -493,16 +501,20 @@ function Result({
 
   let title = '';
   let body = '';
-  let actions: { label: string; tone: 'muscle' | 'neutral'; onPress: () => void }[] = [];
+  let reward = 0;
+  let actions: { label: string; tone: 'muscle' | 'neutral' | 'bamboo'; onPress: () => void }[] = [];
   if (mode === 'toll') {
+    const saved = tollEarned - TOLL_BAMBOO;
     title = 'Toll paid!';
-    body = `${reps} ${text.plural}, ${fullReps} with full form. ${minutes} minutes unlocked${name ? ` for ${name}` : ''}.`;
+    body = `${reps} ${text.plural}, ${fullReps} with full form. You earned ${tollEarned} Bamboo: ${TOLL_BAMBOO} feeds ${TOLL_BAMBOO} minutes${name ? ` of ${name}` : ''}${saved > 0 ? `, ${saved} saved for later` : ''}.`;
+    reward = tollEarned;
     actions = [{ label: pkg ? `Open ${name} · +${minutes} min` : `Unlock +${minutes} min`, tone: 'muscle', onPress: claim }];
+    if (canFeedMore)
+      actions.push({ label: `Feed ${FEED_STEP} more Bamboo · +${FEED_STEP} min`, tone: 'bamboo', onPress: () => setFeedMore((n) => n + FEED_STEP) });
   } else if (mode === 'practice') {
     title = 'Nice moves!';
-    body = banked
-      ? `${reps} ${text.plural}, ${fullReps} with full form. +${banked} min saved to your bank for later.`
-      : `${reps} ${text.plural}, ${fullReps} with full form. Your bank is full for today.`;
+    body = `${reps} ${text.plural}, ${fullReps} with full form. +${practiceEarned} Bamboo saved for later.`;
+    reward = practiceEarned;
     actions = [
       { label: 'Go again', tone: 'muscle', onPress: again },
       { label: 'Done', tone: 'neutral', onPress: close },
@@ -525,8 +537,9 @@ function Result({
         <AppText variant="bodyLg" center color={colors.textMuted}>
           {body}
         </AppText>
+        {reward > 0 && <BambooChip amount={reward} plus style={styles.centered} />}
         {mode === 'toll' && bonus > 0 && (
-          <Chip label={`+${bonus} min form bonus`} icon="ribbon" color={colors.sparkDark} bg={colors.sparkSoft} style={styles.centered} />
+          <Chip label={`incl. +${bonus} form bonus`} icon="ribbon" color={colors.sparkDark} bg={colors.sparkSoft} style={styles.centered} />
         )}
       </View>
       <View style={styles.actions}>

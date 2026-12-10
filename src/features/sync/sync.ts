@@ -8,11 +8,21 @@ import { useBlocker } from '@/features/blocker/store';
 import type { SessionMode } from '@/features/brain/history';
 import { useBrain } from '@/features/brain/store';
 import type { AnswerRecord } from '@/features/brain/types';
+import { useEconomy } from '@/features/economy/store';
 import { useMuscle } from '@/features/muscle/store';
 
-import { answerRow, batches, canRetry, reportRow, tollEventRow, type TollEventInput } from './outbox';
+import {
+  answerRow,
+  bambooEventRow,
+  batches,
+  canRetry,
+  reportRow,
+  tollEventRow,
+  type BambooEventInput,
+  type TollEventInput,
+} from './outbox';
 import * as outbox from './outboxDb';
-import { blockerSnapshot, brainSnapshot, muscleSnapshot, type StateKey } from './snapshot';
+import { blockerSnapshot, brainSnapshot, economySnapshot, muscleSnapshot, type StateKey } from './snapshot';
 import { supabase } from './supabase';
 
 /**
@@ -80,6 +90,17 @@ export function queueAnswer(a: AnswerRecord, mode: SessionMode): void {
   outbox.enqueue({ id, table: 'answers', payload: answerRow(a, mode, id, now), createdAt: now });
   refreshPending();
   // Answers upload with the toll result (or on the next foreground), not one by one.
+}
+
+export function queueBambooEvent(e: BambooEventInput): void {
+  const now = Date.now();
+  const id = randomUUID();
+  outbox.enqueue({ id, table: 'bamboo_events', payload: bambooEventRow(e, id, now), createdAt: now });
+  refreshPending();
+  // Feeding usually opens the fed app right away, and Android pauses JS timers in the background,
+  // so the delayed snapshot flush wouldn't run until the next foreground: upload a feed now (the
+  // request itself keeps going). Other events upload with the next toll, snapshot or foreground.
+  if (e.source === 'feed') void flush();
 }
 
 export function queueReport(questionId: string, reason: 'wrong' | 'unclear' | 'offensive'): void {
@@ -154,6 +175,7 @@ export async function flush(force = false): Promise<void> {
 
 // ---- snapshots (backup of settings and progress) ----------------------------------------------
 
+const ALL_KEYS: StateKey[] = ['brain', 'muscle', 'blocker', 'economy'];
 const lastPushed: Partial<Record<StateKey, string>> = {};
 const dirty = new Set<StateKey>();
 let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
@@ -162,6 +184,7 @@ const SNAPSHOT_DELAY_MS = 5000;
 function snapshotOf(key: StateKey): unknown {
   if (key === 'brain') return brainSnapshot(useBrain.getState());
   if (key === 'muscle') return muscleSnapshot(useMuscle.getState());
+  if (key === 'economy') return economySnapshot(useEconomy.getState());
   // Read limits from the native store (the source of truth), not the JS mirror, which is empty
   // until the blocker screen first loads them: an empty mirror must never overwrite a backup.
   return blockerSnapshot(AppBlocker.getTargets());
@@ -226,10 +249,11 @@ export function startSync(): void {
   // once (lastPushed starts empty), so a phone that was offline catches up.
   useBrain.subscribe(() => markDirty('brain'));
   useMuscle.subscribe(() => markDirty('muscle'));
+  useEconomy.subscribe(() => markDirty('economy'));
   useBlocker.subscribe((s, prev) => {
     if (s.targets !== prev.targets) markDirty('blocker');
   });
-  (['brain', 'muscle', 'blocker'] as const).forEach((k) => dirty.add(k));
+  ALL_KEYS.forEach((k) => dirty.add(k));
 }
 
 const readyListeners = new Set<() => void>();
@@ -255,5 +279,5 @@ export function onAccountReady(fn: () => void): void {
 /** Forget what was pushed, so the next sync re-uploads every snapshot (after an account change). */
 export function resetSnapshots(): void {
   for (const k of Object.keys(lastPushed) as StateKey[]) delete lastPushed[k];
-  (['brain', 'muscle', 'blocker'] as const).forEach((k) => dirty.add(k));
+  ALL_KEYS.forEach((k) => dirty.add(k));
 }

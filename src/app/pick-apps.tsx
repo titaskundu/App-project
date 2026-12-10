@@ -7,10 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui/AppText';
 import { Chip } from '@/components/ui/Chip';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { AppIcon, useAppIcons } from '@/features/blocker/components/AppIcon';
 import { KIND_ICON } from '@/features/blocker/components/ModeChips';
-import { SUGGESTED_PACKAGES, trackedPackages } from '@/features/blocker/limits';
+import { SUGGESTED_PACKAGES, targetsForPicked, trackedPackages } from '@/features/blocker/limits';
 import { useBlocker } from '@/features/blocker/store';
+import { payForLimitChange } from '@/features/economy/actions';
+import { LimitPriceNote, useLimitPrice } from '@/features/economy/components/LimitPriceNote';
 import { colors, fonts, modeTones, radius, space } from '@/theme/tokens';
 
 /** Modal list of installed apps. Common distracting apps are listed first. */
@@ -46,9 +49,18 @@ export default function PickAppsScreen() {
       return next;
     });
 
-  const save = () => {
+  // Removing apps can cost Bamboo (Phase 5a); adding apps is always free.
+  const after = useMemo(() => targetsForPicked(targets, [...selected], shortFormApps), [targets, selected, shortFormApps]);
+  const { price, short, bamboo } = useLimitPrice(targets, after);
+  const [paying, setPaying] = useState(false);
+  const commit = () => {
+    if (!payForLimitChange(targets, after)) return;
     setTargetSet([...selected]);
     router.back();
+  };
+  const save = () => {
+    if (price.cost > 0) setPaying(true);
+    else commit();
   };
 
   return (
@@ -109,8 +121,28 @@ export default function PickAppsScreen() {
       )}
 
       <View style={styles.footer}>
-        <ChunkyButton label={`Save (${selected.size})`} size="lg" onPress={save} />
+        <LimitPriceNote price={price} short={short} />
+        <ChunkyButton
+          label={short > 0 ? `Need ${short} more Bamboo` : price.cost > 0 ? `Save · ${price.cost} Bamboo` : `Save (${selected.size})`}
+          size="lg"
+          disabled={short > 0}
+          onPress={save}
+        />
       </View>
+      <ConfirmDialog
+        visible={paying}
+        icon="leaf"
+        title={`Spend ${price.cost} Bamboo?`}
+        message={`Removing apps from your limits costs ${price.cost} Bamboo (you have ${bamboo}). Paid changes get pricier each time this week: the next one costs ${price.next}.`}
+        confirmLabel={`Spend ${price.cost}`}
+        confirmTone="bamboo"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          setPaying(false);
+          commit();
+        }}
+        onCancel={() => setPaying(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -152,5 +184,5 @@ const styles = StyleSheet.create({
   },
   itemOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   flex: { flex: 1, gap: 4 },
-  footer: { padding: space.md, borderTopWidth: 2, borderColor: colors.border, backgroundColor: colors.surface },
+  footer: { padding: space.md, gap: space.sm, borderTopWidth: 2, borderColor: colors.border, backgroundColor: colors.surface },
 });

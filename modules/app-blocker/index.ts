@@ -11,6 +11,8 @@ type NativeAppBlocker = {
   getToday(): string;
   grantMinutes(scope: string, minutes: number, countToll: boolean): void;
   getShortFormApps(): string;
+  getEconomy(): string;
+  takeIdle(bamboo: number): void;
   setRemoteRules(json: string): number;
   openApp(pkg: string): boolean;
   goHome(): void;
@@ -43,6 +45,21 @@ export type TodayStats = {
   stale: string[];
 };
 
+/** One finished day, saved by the blocker at midnight (input for the Bamboo midnight bonus). */
+export type DaySummary = {
+  day: string;
+  usage: Record<string, number>;
+  extra: Record<string, number>;
+  targets: Targets;
+};
+
+export type EconomyInputs = {
+  /** Clean phone time not yet collected as Bamboo (ms; stops growing at the pile cap). */
+  idleMs: number;
+  /** The last few finished days, oldest first. */
+  days: DaySummary[];
+};
+
 export const AppBlocker = {
   isAccessibilityEnabled: () => Native.isAccessibilityEnabled(),
   openAccessibilitySettings: () => Native.openAccessibilitySettings(),
@@ -53,9 +70,12 @@ export const AppBlocker = {
   getTargets: (): Targets => JSON.parse(Native.getTargets()),
   setTargets: (targets: Targets) => Native.setTargets(JSON.stringify(targets)),
   getToday: (): TodayStats => JSON.parse(Native.getToday()),
-  /** Adds minutes to a scope today. countToll=false for banked practice minutes (not a toll). */
+  /** Adds minutes to a scope today. countToll=false when Bamboo is fed outside a toll. */
   grantMinutes: (scope: string, minutes: number, countToll = true) => Native.grantMinutes(scope, minutes, countToll),
   getShortFormApps: (): ShortFormApps => JSON.parse(Native.getShortFormApps()),
+  getEconomy: (): EconomyInputs => JSON.parse(Native.getEconomy()),
+  /** The idle pile was collected: removes that many Bamboo worth of clean time. */
+  takeIdle: (bamboo: number) => Native.takeIdle(Math.max(0, Math.round(bamboo))),
   /** Applies downloaded Reels/Shorts rules (replace the built-in rule per app); returns how many were accepted. */
   setRemoteRules: (rules: unknown[]) => Native.setRemoteRules(JSON.stringify(rules)),
   openApp: (pkg: string) => Native.openApp(pkg),

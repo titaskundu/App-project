@@ -5,7 +5,7 @@ import type { AnswerRecord } from '@/features/brain/types';
  * the phone first and queued here; the queue uploads when there's internet. Rows carry an id
  * made on the phone, so uploading the same row twice (after a dropped connection) is harmless.
  */
-export type OutboxTable = 'toll_events' | 'answers' | 'question_reports';
+export type OutboxTable = 'toll_events' | 'answers' | 'question_reports' | 'bamboo_events';
 
 export type OutboxItem = {
   id: string;
@@ -102,4 +102,41 @@ export function answerRow(
 /** The `question_reports` row for a "Report question" tap. */
 export function reportRow(questionId: string, reason: string, id: string, now: number): Record<string, unknown> {
   return { id, ts: new Date(now).toISOString(), question_id: questionId, reason };
+}
+
+/** Where Bamboo came from or went to (Phase 5a). Matches the check list on `bamboo_events.source`. */
+export type BambooSource =
+  | 'brain_toll'
+  | 'muscle_toll'
+  | 'brain_practice'
+  | 'muscle_practice'
+  | 'idle'
+  | 'midnight'
+  | 'migration'
+  | 'feed'
+  | 'limit_change';
+
+export type BambooEventInput = {
+  source: BambooSource;
+  /** Change per kind: positive = earned, negative = spent. */
+  delta: { brain: number; muscle: number; neutral: number };
+  scope?: string;
+  /** Minutes unlocked (feeds only). */
+  minutes?: number;
+  detail?: Record<string, unknown>;
+};
+
+/** The `bamboo_events` row for one earn or spend (mirrors the phone's wallet changes). */
+export function bambooEventRow(e: BambooEventInput, id: string, now: number): Record<string, unknown> {
+  return {
+    id,
+    ts: new Date(now).toISOString(),
+    source: e.source,
+    brain: Math.round(e.delta.brain),
+    muscle: Math.round(e.delta.muscle),
+    neutral: Math.round(e.delta.neutral),
+    scope: e.scope || null,
+    minutes: Math.round(e.minutes ?? 0),
+    detail: e.detail ?? {},
+  };
 }

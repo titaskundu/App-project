@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -23,6 +24,9 @@ import java.util.Locale
  * - counts:  reels/shorts watched today per short scope
  * - health:  per app, how long it was used since its Reels viewer was last recognised
  *            (not daily; used by the safety net in [isRulesStale])
+ * - idle_ms: phone-free time not yet collected as Bamboo (Phase 5a idle farming; not daily)
+ * - off_since: when the screen last turned off (wall clock), until it turns on again
+ * - days:    summaries of the last finished days (usage, extra, targets), for the midnight bonus
  *
  * Daily numbers reset automatically when the date changes.
  */
@@ -36,6 +40,21 @@ object BlockerStore {
   private const val KEY_COUNTS = "counts"
   private const val KEY_HEALTH = "health"
   private const val KEY_REMOTE_RULES = "remote_rules"
+  private const val KEY_IDLE = "idle_ms"
+  private const val KEY_DAYS = "days"
+  private const val KEY_OFF_SINCE = "off_since"
+
+  /** 1 Bamboo per 10 min of phone-free time; the uncollected pile stops at 60 Bamboo. */
+  const val IDLE_MS_PER_BAMBOO = 10 * 60_000L
+  const val IDLE_PILE_MAX = 60
+  private const val IDLE_CAP_MS = IDLE_MS_PER_BAMBOO * IDLE_PILE_MAX
+  private const val DAYS_KEEP = 7
+
+  /** A screen-off stretch counts only if it lasted at least this long. */
+  const val IDLE_MIN_OFF_MS = 5 * 60_000L
+  /** Only screen-off time between these hours (local time) counts, so sleep doesn't fill the pile. */
+  const val IDLE_DAY_START_HOUR = 7
+  const val IDLE_DAY_END_HOUR = 24
 
   private const val SHORT_SUFFIX = ":short"
 
@@ -61,8 +80,12 @@ object BlockerStore {
   private fun ensureToday(ctx: Context): SharedPreferences {
     val p = prefs(ctx)
     val day = today()
-    if (p.getString(KEY_DAY, null) != day) {
+    val oldDay = p.getString(KEY_DAY, null)
+    if (oldDay != day) {
+      // Keep a short summary of the day that just ended (the app turns it into Bamboo).
+      val days = if (oldDay != null) withDaySummary(p, oldDay) else readDays(p)
       p.edit()
+        .putString(KEY_DAYS, days.toString())
         .putString(KEY_DAY, day)
         .putString(KEY_USAGE, "{}")
         .putString(KEY_EXTRA, "{}")
@@ -72,6 +95,98 @@ object BlockerStore {
     }
     return p
   }
+
+  private fun readDays(p: SharedPreferences): JSONArray =
+    try { JSONArray(p.getString(KEY_DAYS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+
+  /** The saved day list plus [day]'s summary, keeping only the newest [DAYS_KEEP]. */
+  private fun withDaySummary(p: SharedPreferences, day: String): JSONArray {
+    val old = readDays(p)
+    val all = mutableListOf<JSONObject>()
+    for (i in 0 until old.length()) old.optJSONObject(i)?.let { if (it.optString("day") != day) all.add(it) }
+    all.add(
+      JSONObject()
+        .put("day", day)
+        .put("usage", readJson(p, KEY_USAGE))
+        .put("extra", readJson(p, KEY_EXTRA))
+        .put("targets", readJson(p, KEY_TARGETS))
+    )
+    val out = JSONArray()
+    all.takeLast(DAYS_KEEP).forEach { out.put(it) }
+    return out
+  }
+
+  // ---- idle farming (Phase 5a) ---------------------------------------------
+
+  /** The screen turned off: remember when (kept if already set, e.g. a second "off" event). */
+  @Synchronized
+  fun screenOff(ctx: Context, now: Long) {
+    val p = prefs(ctx)
+    if (p.getLong(KEY_OFF_SINCE, 0L) <= 0L) p.edit().putLong(KEY_OFF_SINCE, now).apply()
+  }
+
+  /**
+   * The screen turned on: a stretch of at least [IDLE_MIN_OFF_MS] adds its daytime part
+   * ([IDLE_DAY_START_HOUR]–[IDLE_DAY_END_HOUR]) to the pile, if the user has limits.
+   * Returns the milliseconds added.
+   */
+  @Synchronized
+  fun screenOn(ctx: Context, now: Long): Long {
+    val p = prefs(ctx)
+    val since = p.getLong(KEY_OFF_SINCE, 0L)
+    if (since <= 0L) return 0L
+    p.edit().remove(KEY_OFF_SINCE).apply()
+    // A clock change backwards, or a too-short break: nothing.
+    if (now - since < IDLE_MIN_OFF_MS || !hasTargets(ctx)) return 0L
+    val ms = daytimeMs(since, now)
+    addIdle(ctx, ms)
+    return ms
+  }
+
+  /** How much of [start]..[end] (wall clock ms) falls inside the daily counting hours, local time. */
+  fun daytimeMs(start: Long, end: Long): Long {
+    if (end <= start) return 0L
+    var total = 0L
+    val day = Calendar.getInstance().apply {
+      timeInMillis = start
+      set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+    while (day.timeInMillis < end) {
+      val from = (day.clone() as Calendar).apply { set(Calendar.HOUR_OF_DAY, IDLE_DAY_START_HOUR) }.timeInMillis
+      val next = (day.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
+      val to = if (IDLE_DAY_END_HOUR >= 24) next.timeInMillis
+        else (day.clone() as Calendar).apply { set(Calendar.HOUR_OF_DAY, IDLE_DAY_END_HOUR) }.timeInMillis
+      total += (minOf(end, to) - maxOf(start, from)).coerceAtLeast(0L)
+      day.timeInMillis = next.timeInMillis
+    }
+    return total
+  }
+
+  /** Adds phone-free time to the pile. Stops at the cap. */
+  @Synchronized
+  fun addIdle(ctx: Context, millis: Long) {
+    if (millis <= 0) return
+    val p = prefs(ctx)
+    val now = p.getLong(KEY_IDLE, 0L)
+    if (now >= IDLE_CAP_MS) return
+    p.edit().putLong(KEY_IDLE, (now + millis).coerceAtMost(IDLE_CAP_MS)).apply()
+  }
+
+  /** Removes [bamboo] Bamboo worth of clean time (it was collected); the remainder stays. */
+  @Synchronized
+  fun takeIdle(ctx: Context, bamboo: Int) {
+    val p = prefs(ctx)
+    val left = (p.getLong(KEY_IDLE, 0L) - bamboo.coerceAtLeast(0) * IDLE_MS_PER_BAMBOO).coerceAtLeast(0L)
+    p.edit().putLong(KEY_IDLE, left).apply()
+  }
+
+  /** { "idleMs": n, "days": [{ "day", "usage", "extra", "targets" }, ...] } */
+  fun economyJson(ctx: Context): String {
+    val p = ensureToday(ctx)
+    return JSONObject().put("idleMs", p.getLong(KEY_IDLE, 0L)).put("days", readDays(p)).toString()
+  }
+
+  fun hasTargets(ctx: Context): Boolean = readJson(prefs(ctx), KEY_TARGETS).length() > 0
 
   // ---- targets -------------------------------------------------------------
 

@@ -1,8 +1,10 @@
 package expo.modules.appblocker
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -81,6 +83,27 @@ class BlockerService : AccessibilityService() {
   /** Windows from these packages don't count as "switching apps" (status bar, keyboards). */
   private val ignored = mutableSetOf("com.android.systemui")
 
+  /**
+   * Idle farming (Phase 5a): Bamboo grows while the screen is off. Android tells us when the
+   * screen turns off and on; the stretch in between is credited when it turns on again (see
+   * BlockerStore.screenOn for the rules). Wall-clock time, because the counting hours are local.
+   */
+  private val screenReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      val now = System.currentTimeMillis()
+      when (intent.action) {
+        Intent.ACTION_SCREEN_OFF -> bg.post { BlockerStore.screenOff(this@BlockerService, now) }
+        Intent.ACTION_SCREEN_ON -> bg.post { creditScreenOff(now) }
+      }
+    }
+  }
+  private var screenReceiverOn = false
+
+  private fun creditScreenOff(now: Long) {
+    val added = BlockerStore.screenOn(this, now)
+    if (added > 0) Log.d(TAG, "screen-off farming: +${added / 1000}s")
+  }
+
   private val ticker = object : Runnable {
     override fun run() {
       syncForegroundApp()
@@ -101,6 +124,16 @@ class BlockerService : AccessibilityService() {
     ShortFormRules.load(this)
     worker = HandlerThread("MmsBlocker").apply { start() }
     bg = Handler(worker.looper)
+    val filter = IntentFilter().apply {
+      addAction(Intent.ACTION_SCREEN_OFF)
+      addAction(Intent.ACTION_SCREEN_ON)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+    } else {
+      registerReceiver(screenReceiver, filter)
+    }
+    screenReceiverOn = true
     // Popup buttons are tapped on the main thread; hand the work to the blocker's thread.
     overlay = BlockerOverlay(
       this,
@@ -111,6 +144,10 @@ class BlockerService : AccessibilityService() {
       val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
       imm?.enabledInputMethodList?.forEach { ignored.add(it.packageName) }
       lastTick = SystemClock.elapsedRealtime()
+      // Started while the screen was off (e.g. after an update): start a stretch now. Started
+      // with it on: credit a stretch saved before the service stopped (phone switched off).
+      val now = System.currentTimeMillis()
+      if (isScreenOn()) creditScreenOff(now) else BlockerStore.screenOff(this, now)
       syncForegroundApp()
       bg.removeCallbacks(ticker)
       bg.postDelayed(ticker, TICK_MS)
@@ -379,6 +416,7 @@ class BlockerService : AccessibilityService() {
       BlockerStore.addUsage(this, pip, ms)
       if (pipInShort) BlockerStore.addUsage(this, BlockerStore.shortScope(pip), ms)
     }
+
   }
 
   private fun enforce(pkg: String) {
@@ -483,6 +521,10 @@ class BlockerService : AccessibilityService() {
   }
 
   override fun onDestroy() {
+    if (screenReceiverOn) {
+      try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
+      screenReceiverOn = false
+    }
     if (::bg.isInitialized) {
       bg.removeCallbacksAndMessages(null)
       worker.quitSafely()

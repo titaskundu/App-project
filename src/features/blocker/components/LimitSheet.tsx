@@ -6,12 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { payForLimitChange } from '@/features/economy/actions';
+import { LimitPriceNote, useLimitPrice } from '@/features/economy/components/LimitPriceNote';
 import { colors, modeTones, radius, space } from '@/theme/tokens';
 
 import {
   appLimits,
   formatDuration,
   limitMode,
+  scopePkg,
   scopeStatuses,
   targetsForMode,
   withAppLimits,
@@ -68,6 +72,8 @@ function SheetContent({ pkg, onClose, onSaved }: { pkg: string; onClose: () => v
   // Minutes of limits switched off in the draft, so switching back restores them.
   const memory = useRef<Record<string, number>>({ ...saved });
   const [confirming, setConfirming] = useState(false);
+  // A paid change waiting for "Spend N Bamboo?": what it is.
+  const [paying, setPaying] = useState<'save' | 'remove' | null>(null);
 
   const mode = limitMode(draft, pkg) ?? 'app';
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -78,22 +84,45 @@ function SheetContent({ pkg, onClose, onSaved }: { pkg: string; onClose: () => v
     else onClose();
   };
 
-  const save = () => {
+  // Bamboo prices (Phase 5a): raising a limit or stopping blocking can cost Bamboo.
+  const after = withAppLimits(targets, pkg, draft);
+  const withoutApp = Object.fromEntries(Object.entries(targets).filter(([scope]) => scopePkg(scope) !== pkg));
+  const savePrice = useLimitPrice(targets, after);
+  const removePrice = useLimitPrice(targets, withoutApp);
+
+  const commitSave = () => {
+    if (!payForLimitChange(targets, after)) return;
     saveAppLimits(pkg, draft);
     onClose();
     onSaved?.();
   };
+  const save = () => {
+    if (savePrice.price.cost > 0) setPaying('save');
+    else commitSave();
+  };
+  const commitRemove = () => {
+    if (!payForLimitChange(targets, withoutApp)) return;
+    onClose();
+    removeApp(pkg);
+  };
+  const stopBlocking = () => {
+    if (removePrice.price.cost > 0) setPaying('remove');
+    else commitRemove();
+  };
+  const pay = paying === 'remove' ? removePrice : savePrice;
+  const payWhat = paying === 'remove' ? `Stopping blocking ${name}` : `Loosening ${name}'s limit`;
 
   // Android back: close the prompt first, then the sheet (asking if there are changes).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (confirming) setConfirming(false);
+      if (paying) setPaying(null);
+      else if (confirming) setConfirming(false);
       else if (dirty) setConfirming(true);
       else onClose();
       return true;
     });
     return () => sub.remove();
-  }, [confirming, dirty, onClose]);
+  }, [paying, confirming, dirty, onClose]);
 
   const setMode = (m: LimitMode) => setDraft((d) => appLimits(targetsForMode({ ...memory.current, ...d }, pkg, m), pkg));
   const setMinutes = (scope: string, minutes: number) => {
@@ -157,14 +186,16 @@ function SheetContent({ pkg, onClose, onSaved }: { pkg: string; onClose: () => v
         </ScrollView>
 
         <View style={styles.footer}>
-          <ChunkyButton label={dirty ? 'Save' : 'Saved'} disabled={!dirty} onPress={save} />
+          {dirty && <LimitPriceNote price={savePrice.price} short={savePrice.short} />}
+          <ChunkyButton
+            label={!dirty ? 'Saved' : savePrice.short > 0 ? `Need ${savePrice.short} more Bamboo` : savePrice.price.cost > 0 ? `Save · ${savePrice.price.cost} Bamboo` : 'Save'}
+            disabled={!dirty || savePrice.short > 0}
+            onPress={save}
+          />
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              onClose();
-              removeApp(pkg);
-            }}
+            onPress={stopBlocking}
             style={({ pressed }) => [styles.remove, pressed && styles.removePressed]}>
             <Ionicons name="trash-outline" size={18} color={colors.danger} />
             <AppText variant="label" uppercase numberOfLines={1} color={colors.danger} style={styles.noShrink}>
@@ -207,6 +238,27 @@ function SheetContent({ pkg, onClose, onSaved }: { pkg: string; onClose: () => v
           </Animated.View>
         </Animated.View>
       )}
+      <ConfirmDialog
+        visible={paying !== null}
+        icon="leaf"
+        title={pay.short > 0 ? 'Not enough Bamboo' : `Spend ${pay.price.cost} Bamboo?`}
+        message={
+          pay.short > 0
+            ? `${payWhat} costs ${pay.price.cost} Bamboo, and you have ${pay.bamboo}. Earn ${pay.short} more with a toll or practice.`
+            : `${payWhat} costs ${pay.price.cost} Bamboo (you have ${pay.bamboo}). Paid changes get pricier each time this week: the next one costs ${pay.price.next}.`
+        }
+        confirmLabel={pay.short > 0 ? 'OK' : `Spend ${pay.price.cost}`}
+        confirmTone="bamboo"
+        cancelLabel="Cancel"
+        onConfirm={() => {
+          const what = paying;
+          setPaying(null);
+          if (pay.short > 0) return;
+          if (what === 'remove') commitRemove();
+          else commitSave();
+        }}
+        onCancel={() => setPaying(null)}
+      />
     </>
   );
 }

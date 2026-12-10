@@ -4,15 +4,7 @@ import { STARTER_PACK, validateQuestions } from '../pack';
 import { createRng } from '../random';
 import { difficultyFor, expectedScore, START_RATING, updateRatings } from '../rating';
 import { nextQuestion } from '../select';
-import {
-  BANK_DAILY_CAP,
-  passMark,
-  passed,
-  practiceReward,
-  questionCount,
-  tollReward,
-  TOLL_MINUTES,
-} from '../toll';
+import { passMark, passed, questionCount, tollReward, TOLL_MINUTES } from '../toll';
 import type { AnswerRecord } from '../types';
 
 describe('starter pack', () => {
@@ -49,13 +41,6 @@ describe('toll rules', () => {
     expect(tollReward(0)).toBe(TOLL_MINUTES);
     expect(tollReward(2)).toBe(14);
     expect(tollReward(50)).toBe(20);
-  });
-
-  it('caps banked practice minutes per day', () => {
-    expect(practiceReward(true, 0)).toBe(5);
-    expect(practiceReward(true, BANK_DAILY_CAP - 2)).toBe(2);
-    expect(practiceReward(true, BANK_DAILY_CAP)).toBe(0);
-    expect(practiceReward(false, 0)).toBe(0);
   });
 });
 

@@ -5,6 +5,7 @@ import { AppBlocker } from '@modules/app-blocker';
 
 import { useBlocker } from '@/features/blocker/store';
 import { useBrain } from '@/features/brain/store';
+import { useEconomy } from '@/features/economy/store';
 import { useMuscle } from '@/features/muscle/store';
 
 import { hasProgress, readBackup, type Backup } from './snapshot';
@@ -34,6 +35,7 @@ export { hasProgress };
 export async function applyBackup(b: Backup): Promise<void> {
   if (b.brain) useBrain.getState().restore(b.brain);
   if (b.muscle) useMuscle.getState().restore(b.muscle);
+  if (b.economy) useEconomy.getState().restore(b.economy);
   if (b.blocker) {
     const installed = new Set((await AppBlocker.getInstalledApps()).map((a) => a.packageName));
     const targets = Object.fromEntries(
@@ -67,6 +69,7 @@ export async function exportMyData(): Promise<void> {
     tolls: await all('toll_events'),
     answers: await all('answers'),
     questionReports: await all('question_reports'),
+    bamboo: await all('bamboo_events'),
   };
   const file = new File(Paths.cache, `mind-muscle-sync-data-${new Date().toISOString().slice(0, 10)}.json`);
   file.create({ overwrite: true });

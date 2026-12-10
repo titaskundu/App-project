@@ -100,6 +100,16 @@ class AppBlockerModule : Module() {
       BlockerStore.grant(context, scope, minutes, countToll)
     }
 
+    /** Bamboo inputs (Phase 5a): { "idleMs": n, "days": [{ day, usage, extra, targets }] }. */
+    Function("getEconomy") {
+      BlockerStore.economyJson(context)
+    }
+
+    /** The idle pile was collected: removes that many Bamboo worth of clean time. */
+    Function("takeIdle") { bamboo: Int ->
+      BlockerStore.takeIdle(context, bamboo)
+    }
+
     /** JSON object of apps whose Reels/Shorts can be limited separately: { pkg: "Reels" | "Shorts" }. */
     Function("getShortFormApps") {
       ShortFormRules.load(context)

@@ -17,7 +17,6 @@ import { TimerBar } from '@/features/brain/components/TimerBar';
 import type { SessionMode } from '@/features/brain/history';
 import { difficultyFor, START_RATING } from '@/features/brain/rating';
 import { useBrain } from '@/features/brain/store';
-import { recordTollEvent } from '@/features/sync/sync';
 import {
   BONUS_PER_EXTRA,
   difficultyBump,
@@ -25,21 +24,24 @@ import {
   MAX_EXTRA_QUESTIONS,
   passMark,
   passed,
-  practiceReward,
   PRACTICE_PASS,
   PRACTICE_QUESTIONS,
   questionCount,
-  tollReward,
 } from '@/features/brain/toll';
 import { useBrainSession } from '@/features/brain/useBrainSession';
 import { scopeLabel, useBlocker } from '@/features/blocker/store';
+import { earnBamboo, feedBamboo, payTollWithBamboo } from '@/features/economy/actions';
+import { BambooChip } from '@/features/economy/components/Bamboo';
+import { brainPracticeBamboo, brainTollBamboo, FEED_MAX, FEED_STEP, TOLL_BAMBOO } from '@/features/economy/rules';
+import { useBambooTotal } from '@/features/economy/store';
+import { recordTollEvent } from '@/features/sync/sync';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
 
 /**
  * A Brain session. Opened as:
  *  - /brain?mode=toll&pkg=…&scope=…   pay a toll for a blocked app (from the Toll screen)
- *  - /brain?mode=practice             practice round that banks minutes (Home)
+ *  - /brain?mode=practice             practice round that earns Bamboo (Home)
  *  - /brain?mode=calibration[&first=1] 60-second level test (after the interests quiz)
  */
 export default function BrainScreen() {
@@ -57,9 +59,42 @@ export default function BrainScreen() {
 
   const s = useBrainSession({ mode, required, bump });
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // What this round already paid out / recorded. Lives here because the result screen remounts
+  // after a "Keep going" round; reset when a new round starts.
+  const paid = useRef<RoundPaid>({ earned: 0, recorded: false });
+  const restart = () => {
+    paid.current = { earned: 0, recorded: false };
+    s.restart();
+  };
+  /** Pays practice Bamboo up to `target` for this round (only the part not paid yet). */
+  const topUp = (target: number, detail: Record<string, unknown>) => {
+    const more = target - paid.current.earned;
+    if (more <= 0) return;
+    paid.current.earned = target;
+    earnBamboo('brain', more, 'brain_practice', detail);
+  };
+  /** Runs `fn` once per round (recording the result for sync). */
+  const recordOnce = (fn: () => void) => {
+    if (paid.current.recorded) return;
+    paid.current.recorded = true;
+    fn();
+  };
 
   if (s.phase === 'result') {
-    return <Result mode={mode} session={s} required={required} pkg={pkg} scope={scope} first={params.first === '1'} close={close} />;
+    return (
+      <Result
+        mode={mode}
+        session={s}
+        required={required}
+        pkg={pkg}
+        scope={scope}
+        first={params.first === '1'}
+        close={close}
+        topUp={topUp}
+        recordOnce={recordOnce}
+        restart={restart}
+      />
+    );
   }
 
   const q = s.question;
@@ -92,7 +127,7 @@ export default function BrainScreen() {
         {s.extraMode && (
           <Pressable accessibilityRole="button" onPress={s.finishExtra} hitSlop={8}>
             <AppText variant="caption" color={colors.brainDark}>
-              {`+${s.extraCorrect * BONUS_PER_EXTRA} MIN · STOP`}
+              {`+${s.extraCorrect * (mode === 'practice' ? 1 : BONUS_PER_EXTRA)} BAMBOO · STOP`}
             </AppText>
           </Pressable>
         )}
@@ -176,6 +211,8 @@ function FastWindow({ seconds }: { seconds: number }) {
 
 type Session = ReturnType<typeof useBrainSession>;
 
+type RoundPaid = { earned: number; recorded: boolean };
+
 function Result({
   mode,
   session: s,
@@ -184,6 +221,9 @@ function Result({
   scope,
   first,
   close,
+  topUp,
+  recordOnce,
+  restart,
 }: {
   mode: SessionMode;
   session: Session;
@@ -192,38 +232,45 @@ function Result({
   scope: string;
   first: boolean;
   close: () => void;
+  topUp: (target: number, detail: Record<string, unknown>) => void;
+  recordOnce: (fn: () => void) => void;
+  restart: () => void;
 }) {
   const { apps, shortFormApps, refresh } = useBlocker();
-  const { ratings, areas, bankAdd, setCalibrated } = useBrain();
+  const { ratings, areas, setCalibrated } = useBrain();
+  const bamboo = useBambooTotal();
   const ok = passed(s.correctCount, required);
   const name = scopeLabel(apps, shortFormApps, scope);
-
-  // Practice: bank minutes exactly once per result. Calibration: remember it's done.
-  const practicePassed = s.correctCount >= PRACTICE_PASS;
-  const bankedOnce = useRef(false);
-  const [banked] = useState(() =>
-    mode === 'practice' && practicePassed ? practiceReward(true, useBrain.getState().bank.earnedToday) : 0
-  );
-  useEffect(() => {
-    if (mode === 'calibration') setCalibrated();
-    if (banked > 0 && !bankedOnce.current) {
-      bankedOnce.current = true;
-      bankAdd(banked);
-    }
-  }, [mode, banked, bankAdd, setCalibrated]);
-
-  // Sync: practice results and failed tolls are recorded when shown; a passed toll on claim.
   const answered = s.answers.length;
   const answeredRight = s.answers.filter((a) => a.correct).length;
-  const recordedOnce = useRef(false);
+
+  // Practice pays Bamboo when the result shows (topped up after a "Keep going" round).
+  // Calibration: remember it's done.
+  const practicePassed = s.correctCount >= PRACTICE_PASS;
+  const practiceEarned = mode === 'practice' && practicePassed ? brainPracticeBamboo(s.extraCorrect) : 0;
   useEffect(() => {
-    if (recordedOnce.current) return;
-    recordedOnce.current = true;
+    if (mode === 'calibration') setCalibrated();
+    if (practiceEarned > 0) topUp(practiceEarned, { questions: answered, correct: answeredRight });
+  }, [mode, practiceEarned, setCalibrated, topUp, answered, answeredRight]);
+
+  // Sync: practice results and failed tolls are recorded once when shown; a passed toll on claim.
+  useEffect(() => {
+    if (s.extraMode) return;
     if (mode === 'practice')
-      recordTollEvent({ kind: 'brain', mode, passed: practicePassed, minutes: banked, questions: answered, correct: answeredRight });
+      recordOnce(() =>
+        recordTollEvent({ kind: 'brain', mode, passed: practicePassed, minutes: 0, questions: answered, correct: answeredRight })
+      );
     else if (mode === 'toll' && !ok)
-      recordTollEvent({ kind: 'brain', mode, scope, passed: false, minutes: 0, questions: answered, correct: answeredRight });
-  }, [mode, ok, practicePassed, banked, scope, answered, answeredRight]);
+      recordOnce(() =>
+        recordTollEvent({ kind: 'brain', mode, scope, passed: false, minutes: 0, questions: answered, correct: answeredRight })
+      );
+  }, [mode, ok, practicePassed, scope, answered, answeredRight, recordOnce, s.extraMode]);
+
+  // A passed toll: its Bamboo is earned on claim; 10 is fed at once, and "Feed more" adds saved Bamboo.
+  const tollEarned = brainTollBamboo(s.extraCorrect);
+  const [feedMore, setFeedMore] = useState(0);
+  const spare = bamboo + tollEarned - TOLL_BAMBOO - feedMore;
+  const canFeedMore = !!scope && spare >= FEED_STEP && TOLL_BAMBOO + feedMore + FEED_STEP <= FEED_MAX;
 
   const leaveAll = () => {
     if (router.canDismiss()) router.dismissAll();
@@ -231,8 +278,9 @@ function Result({
   };
 
   const claim = () => {
-    const minutes = tollReward(s.extraCorrect);
-    if (scope) AppBlocker.grantMinutes(scope, minutes, true);
+    payTollWithBamboo(scope, 'brain', tollEarned, 'brain_toll', { questions: answered, correct: answeredRight });
+    if (feedMore > 0 && scope) feedBamboo(scope, feedMore);
+    const minutes = scope ? TOLL_BAMBOO + feedMore : 0;
     recordTollEvent({ kind: 'brain', mode: 'toll', scope, passed: true, minutes, questions: answered, correct: answeredRight });
     refresh();
     if (pkg) AppBlocker.openApp(pkg);
@@ -247,36 +295,39 @@ function Result({
   let emoji = '🎉';
   let title = '';
   let body = '';
-  let actions: { label: string; tone: 'brain' | 'neutral' | 'primary'; onPress: () => void }[] = [];
+  let reward = 0;
+  let actions: { label: string; tone: 'brain' | 'neutral' | 'primary' | 'bamboo'; onPress: () => void }[] = [];
 
   if (mode === 'toll') {
     if (ok) {
-      const minutes = tollReward(s.extraCorrect);
+      const minutes = TOLL_BAMBOO + feedMore;
+      const saved = tollEarned - TOLL_BAMBOO;
       title = s.extraMode ? `Bonus round done!` : 'Toll paid!';
-      body = `${s.correctCount}/${required} right${s.extraMode ? ` · ${s.extraCorrect} bonus ${s.extraCorrect === 1 ? 'answer' : 'answers'}` : ''}. ${minutes} minutes unlocked${name ? ` for ${name}` : ''}.`;
+      body = `${s.correctCount}/${required} right${s.extraMode ? ` · ${s.extraCorrect} bonus ${s.extraCorrect === 1 ? 'answer' : 'answers'}` : ''}. You earned ${tollEarned} Bamboo: ${TOLL_BAMBOO} feeds ${TOLL_BAMBOO} minutes${name ? ` of ${name}` : ''}${saved > 0 ? `, ${saved} saved for later` : ''}.`;
+      reward = tollEarned;
       actions = [{ label: pkg ? `Open ${name} · +${minutes} min` : `Unlock +${minutes} min`, tone: 'brain', onPress: claim }];
-      if (!s.extraMode) actions.push({ label: `Keep going · +${BONUS_PER_EXTRA} min each`, tone: 'neutral', onPress: s.keepGoing });
+      if (canFeedMore)
+        actions.push({ label: `Feed ${FEED_STEP} more Bamboo · +${FEED_STEP} min`, tone: 'bamboo', onPress: () => setFeedMore((n) => n + FEED_STEP) });
+      if (!s.extraMode) actions.push({ label: `Keep going · +${BONUS_PER_EXTRA} Bamboo each`, tone: 'neutral', onPress: s.keepGoing });
     } else {
       emoji = '🤔';
       title = 'Not quite';
       body = `${s.correctCount}/${required} right. You need ${passMark(required)} to unlock. New questions are ready.`;
       actions = [
-        { label: 'Try a new set', tone: 'brain', onPress: s.restart },
+        { label: 'Try a new set', tone: 'brain', onPress: restart },
         { label: 'Not now', tone: 'neutral', onPress: close },
       ];
     }
   } else if (mode === 'practice') {
     emoji = practicePassed ? '🧠' : '💪';
-    title = practicePassed ? 'Nice practice!' : 'Keep practising';
+    title = practicePassed ? (s.extraMode ? 'Bonus round done!' : 'Nice practice!') : 'Keep practising';
     body = practicePassed
-      ? banked
-        ? `${s.correctCount}/${PRACTICE_QUESTIONS} right. +${banked} min saved to your bank for later.`
-        : `${s.correctCount}/${PRACTICE_QUESTIONS} right. Your bank is full for today.`
-      : `${s.correctCount}/${PRACTICE_QUESTIONS} right. Get ${PRACTICE_PASS} right to bank minutes.`;
-    actions = [
-      { label: 'Practice again', tone: 'brain', onPress: s.restart },
-      { label: 'Done', tone: 'neutral', onPress: close },
-    ];
+      ? `${s.correctCount}/${PRACTICE_QUESTIONS} right${s.extraMode ? ` · ${s.extraCorrect} bonus` : ''}. +${practiceEarned} Bamboo saved for later.`
+      : `${s.correctCount}/${PRACTICE_QUESTIONS} right. Get ${PRACTICE_PASS} right to earn Bamboo.`;
+    reward = practiceEarned;
+    actions = [{ label: 'Practice again', tone: 'brain', onPress: restart }];
+    if (practicePassed && !s.extraMode) actions.push({ label: 'Keep going · +1 Bamboo each', tone: 'neutral', onPress: s.keepGoing });
+    actions.push({ label: 'Done', tone: 'neutral', onPress: close });
   } else {
     emoji = '📈';
     title = 'Level check done';
@@ -296,6 +347,7 @@ function Result({
         <AppText variant="bodyLg" center color={colors.textMuted}>
           {body}
         </AppText>
+        {reward > 0 && <BambooChip amount={reward} plus style={styles.centered} />}
         {mode === 'calibration' && (
           <View style={styles.levels}>
             {levels.map(({ a, level }) => (
@@ -321,6 +373,7 @@ function Result({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
+  centered: { alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingTop: space.sm, minHeight: 52 },
   segments: { flex: 1, flexDirection: 'row', gap: space.xs },
   segment: { flex: 1, height: 12, borderRadius: radius.full, backgroundColor: colors.surfaceMuted },
