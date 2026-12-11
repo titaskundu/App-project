@@ -5,6 +5,8 @@ import { REVIEW_GAPS, REVIEW_MAX, type ReviewItem } from '@/features/brain/revie
 import type { Area } from '@/features/brain/types';
 import { FED_DAYS_KEEP, KINDS, type Wallet } from '@/features/economy/rules';
 import type { EconomyData } from '@/features/economy/store';
+import { MILESTONES } from '@/features/gems/rules';
+import { itemById, type Equipped, type ItemKind } from '@/features/shop/catalog';
 import type { Calibration, Exercise } from '@/features/muscle/types';
 
 /**
@@ -79,6 +81,10 @@ export function economySnapshot(s: EconomyData): EconomyData {
     freeUntil: s.freeUntil,
     week: s.week,
     claimedDays: s.claimedDays,
+    owned: s.owned,
+    equipped: s.equipped,
+    streak: s.streak,
+    milestones: s.milestones,
   };
 }
 
@@ -176,6 +182,7 @@ export function readEconomy(data: unknown): EconomyData | null {
     }
   }
   const count = (v: unknown) => (isNum(v) ? Math.max(0, Math.min(MAX_BAMBOO * 10, Math.round(v))) : 0);
+  const owned = readOwned(data.owned);
   const week = isObj(data.week) && typeof data.week.week === 'string' && DAY_RE.test(data.week.week)
     ? { week: data.week.week, count: Math.min(100, count(data.week.count)) }
     : { week: '', count: 0 };
@@ -189,7 +196,35 @@ export function readEconomy(data: unknown): EconomyData | null {
     claimedDays: Array.isArray(data.claimedDays)
       ? data.claimedDays.filter((d): d is string => typeof d === 'string' && DAY_RE.test(d)).slice(-14)
       : [],
+    owned,
+    equipped: readEquipped(data.equipped),
+    streak:
+      isObj(data.streak) && typeof data.streak.lastDay === 'string' && DAY_RE.test(data.streak.lastDay)
+        ? { count: Math.min(100_000, count(data.streak.count)), lastDay: data.streak.lastDay }
+        : { count: 0, lastDay: null },
+    milestones: Array.isArray(data.milestones)
+      ? MILESTONES.map((m) => m.days).filter((d) => (data.milestones as unknown[]).includes(d))
+      : [],
   };
+}
+
+/** Bamboo-bought shop items from a backup: only real items that cost Bamboo. */
+function readOwned(data: unknown): string[] {
+  if (!Array.isArray(data)) return [];
+  const ids = data.filter((id): id is string => typeof id === 'string' && itemById(id)?.currency === 'bamboo');
+  return [...new Set(ids)];
+}
+
+/**
+ * Equipped items from a backup: each must be a real item of the right kind. Gem items can't be
+ * checked offline (the server owns them), so they're kept and the shop falls back if not owned.
+ */
+function readEquipped(data: unknown): Equipped {
+  const pick = (kind: ItemKind) => {
+    const id = isObj(data) ? data[kind] : null;
+    return typeof id === 'string' && itemById(id)?.kind === kind ? id : null;
+  };
+  return { banner: pick('banner'), frame: pick('frame'), theme: pick('theme') };
 }
 
 /** Builds a Backup from `user_state` rows (unknown keys and bad data are ignored). */

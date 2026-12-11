@@ -17,13 +17,22 @@ import { appLabel, useBlocker } from '@/features/blocker/store';
 import { useLiveBlocker } from '@/features/blocker/useLiveBlocker';
 import { claimMidnightBonus, collectIdle, dismissBonus, idlePileNow } from '@/features/economy/actions';
 import { BAMBOO_ICON } from '@/features/economy/components/Bamboo';
-import { IDLE_PILE_MAX, PRACTICE_BAMBOO } from '@/features/economy/rules';
+import { dayKey, IDLE_PILE_MAX, PRACTICE_BAMBOO } from '@/features/economy/rules';
 import { useBambooTotal, useEconomy } from '@/features/economy/store';
+import { updateStreak } from '@/features/gems/api';
+import { GEM_ICON } from '@/features/gems/components/Gem';
+import { currentStreak, nextMilestone } from '@/features/gems/rules';
+import { useGems } from '@/features/gems/store';
+import { useAccount } from '@/features/account/store';
+import { useWorn } from '@/features/shop/actions';
+import { frameById } from '@/features/shop/catalog';
+import { FramedAvatar } from '@/features/shop/components/Art';
 import { colors, radius, space } from '@/theme/tokens';
 
 /**
  * Home hub: a slim stats bar, the companion hero (Phase 6's 3D panda goes in its stage), then
- * Bamboo cards (idle pile, midnight bonus), "Today's apps" and practice. Hours Reclaimed is a
+ * Gem cards (welcome gift, streak), Bamboo cards (idle pile, midnight bonus), "Today's apps" and
+ * practice. The top bar has your framed avatar (opens Profile), Bamboo and Gems. Hours Reclaimed is a
  * placeholder until Phase 6.
  */
 export default function HomeScreen() {
@@ -33,6 +42,15 @@ export default function HomeScreen() {
   const line = useCompanionLine(bamboo);
   const pile = useIdlePile();
   const bonus = useEconomy((s) => (s.lastBonus && !s.lastBonus.seen ? s.lastBonus : null));
+  const gems = useGems((s) => s.balance);
+  const welcome = useGems((s) => s.welcomeCard);
+  const streakCard = useGems((s) => s.streakCard);
+  const streak = useEconomy((s) => s.streak);
+  const milestones = useEconomy((s) => s.milestones);
+  const days = pile.today ? currentStreak(streak, pile.today) : 0;
+  const next = nextMilestone(days, milestones);
+  const name = useAccount((s) => s.profile?.displayName ?? '');
+  const frame = frameById(useWorn().frame)?.look;
 
   // First launch: pick Brain topics (then the level check) before anything else.
   if (!hasTopics) return <Redirect href="/interests?first=1" />;
@@ -41,13 +59,65 @@ export default function HomeScreen() {
     <Screen>
       {/* Slim stats bar (icon + number, like a game's top bar) */}
       <View style={styles.stats}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={8} onPress={() => router.push('/profile')}>
+          <FramedAvatar name={name || 'You'} size={40} frame={frame} />
+        </Pressable>
         <Stat icon="time" value="0h 0m" label="Hours reclaimed" color={colors.primary} />
         <Stat icon={BAMBOO_ICON} value={String(bamboo)} label="Bamboo" color={colors.bamboo} />
+        <Stat icon={GEM_ICON} value={gems === null ? '–' : String(gems)} label="Gems" color={colors.gem} />
       </View>
 
       {/* Hero: the companion's stage (the 3D red panda drops in here in Phase 6) */}
       <CompanionHero text={line.text} color={line.color} />
 
+      {welcome && (
+        <Card tint={colors.gemSoft} style={styles.bambooCard}>
+          <Ionicons name="gift" size={24} color={colors.gemDark} />
+          <View style={styles.flex}>
+            <AppText variant="label" uppercase color={colors.gemDark}>
+              {'+20 Gems · welcome gift'}
+            </AppText>
+            <AppText variant="caption" color={colors.text}>
+              Spend them on banners, frames and themes in the Shop.
+            </AppText>
+          </View>
+          <ChunkyButton
+            label="Shop"
+            tone="gem"
+            size="sm"
+            onPress={() => {
+              useGems.setState({ welcomeCard: false });
+              router.navigate('/shop');
+            }}
+          />
+        </Card>
+      )}
+      {streakCard && (
+        <Card tint={colors.gemSoft} style={styles.bambooCard}>
+          <Ionicons name="flame" size={24} color={colors.gemDark} />
+          <View style={styles.flex}>
+            <AppText variant="label" uppercase color={colors.gemDark}>
+              {`+${streakCard.gems} Gems`}
+            </AppText>
+            <AppText variant="caption" color={colors.text}>
+              {`${streakCard.days} days in a row under all your limits!`}
+            </AppText>
+          </View>
+          <ChunkyButton label="Nice!" tone="gem" size="sm" onPress={() => useGems.setState({ streakCard: null })} />
+        </Card>
+      )}
+      {days > 0 && (
+        <View
+          style={styles.streak}
+          accessible
+          accessibilityLabel={`${days}-day streak under your limits.${next ? ` ${next.left} more days for ${next.gems} Gems.` : ''}`}>
+          <Ionicons name="flame" size={20} color={colors.spark} />
+          <AppText variant="label" style={styles.flex}>
+            {`${days}-day streak`}
+          </AppText>
+          {next && <Chip label={`${next.left} to go · +${next.gems}`} icon={GEM_ICON} color={colors.gemDark} bg={colors.gemSoft} />}
+        </View>
+      )}
       {bonus && (
         <Card tint={colors.bambooSoft} style={styles.bambooCard}>
           <Ionicons name="moon" size={24} color={colors.bambooDark} />
@@ -137,12 +207,16 @@ function yesterdayKey(): string {
  * The idle pile (read from the blocker every 30 s while Home is open), plus the midnight bonus
  * check, both when Home gets focus and when the app comes back to the front.
  */
-function useIdlePile(): { amount: number; collect: () => void } {
+function useIdlePile(): { amount: number; today: string | null; collect: () => void } {
   const [amount, setAmount] = useState(0);
+  // Today's date, read in the check (not during render), for the streak row.
+  const [today, setToday] = useState<string | null>(null);
   useFocusEffect(
     useCallback(() => {
       const check = () => {
         claimMidnightBonus();
+        updateStreak();
+        setToday(dayKey(Date.now()));
         setAmount(idlePileNow());
       };
       check();
@@ -158,7 +232,7 @@ function useIdlePile(): { amount: number; collect: () => void } {
     collectIdle();
     setAmount(idlePileNow());
   };
-  return { amount, collect };
+  return { amount, today, collect };
 }
 
 /** One stat in the top bar: a colored icon and a bold number (its name is read out by screen readers). */
@@ -258,6 +332,15 @@ const styles = StyleSheet.create({
   stat: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
   sectionLabel: { marginTop: space.xs },
   bambooCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  streak: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    minHeight: 48,
+    borderRadius: radius.full,
+    backgroundColor: colors.sparkSoft,
+  },
   practice: {
     gap: space.md,
     padding: space.md,

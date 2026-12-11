@@ -11,7 +11,9 @@ import { ChunkyButton } from '@/components/ui/ChunkyButton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { TextField } from '@/components/ui/TextField';
 import { deleteAccount, friendlyError, setPassword, signOut, updateProfile, usernameAvailable } from '@/features/account/api';
-import { Avatar } from '@/features/account/components/Avatar';
+import { useWorn } from '@/features/shop/actions';
+import { bannerById, frameById } from '@/features/shop/catalog';
+import { BannerArt, FramedAvatar } from '@/features/shop/components/Art';
 import { ageOn, nameError, normalizeUsername, passwordError, usernameError } from '@/features/account/profile';
 import { useAccount } from '@/features/account/store';
 import { useMuscle } from '@/features/muscle/store';
@@ -39,6 +41,9 @@ const formatDate = (iso: string) =>
  */
 export default function ProfileScreen() {
   const profile = useAccount((s) => s.profile);
+  const worn = useWorn();
+  const banner = bannerById(worn.banner)?.look;
+  const frame = frameById(worn.frame)?.look;
   const { email, provider, pending, lastSyncAt } = useSync();
   const poseConsent = useMuscle((s) => s.poseConsent);
   const [busy, setBusy] = useState<Busy>(null);
@@ -110,9 +115,10 @@ export default function ProfileScreen() {
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Who you are */}
-          <Card style={styles.gap}>
+          <Card style={[styles.gap, banner ? styles.withBanner : null]}>
+            {banner && <BannerArt look={banner} style={styles.banner} />}
             <View style={styles.who}>
-              <Avatar name={profile.displayName} size={72} />
+              <FramedAvatar name={profile.displayName} size={72} frame={frame} />
               <View style={styles.flex}>
                 <AppText variant="title" numberOfLines={1}>
                   {profile.displayName}
@@ -326,6 +332,9 @@ const styles = StyleSheet.create({
   gap: { gap: space.md },
   gapSm: { gap: space.sm },
   who: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // The banner runs edge to edge across the top of the card.
+  withBanner: { paddingTop: 0, overflow: 'hidden' },
+  banner: { height: 96, borderRadius: 0, marginHorizontal: -space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 },
   rowIcon: {
     width: 40,

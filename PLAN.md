@@ -244,6 +244,33 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 
 **Verification:** `npx tsc --noEmit`, `npx eslint src`, `npx jest` (new tests: earn/feed/proportional rounding, auto-feed kind, idle pile, midnight bonus incl. extra-time days and the 30 cap, limit pricing incl. Monday reset and free period, migration, snapshot validation), Kotlin compile. Phone (debug, then release): toll → auto-feed → feed more; feed from the Toll screen without a toll; idle pile grows only with the screen on and limited apps closed; midnight bonus next morning; paid limit raise / removal, free lowering; backup restore keeps the balance.
 
+#### 5b build plan (agreed 2026-12-10; built 2026-12-10 on branch `phase-5b`, migrations pushed incl. the retry fix, security check 38/38 (rolled back), phone-tested on debug 2026-12-10: welcome Gems, 15→30 bundle, Bamboo frame bought + worn on Home/Settings/Profile, Lavender theme bought with Gems + shown on the Toll screen, server rows + backup checked; Toll screen made scrollable (was overlapping); release build tested 2026-12-10 (Shop art, Gem bundle, Lavender toll, no dev buttons); a temporary dev Gem grant was added for testing and removed again (`20261210030000_drop_dev_gem_grant.sql`); backup restore tested 2026-12-10 (sign out → Google log-in brought back Bamboo, worn/owned items, limits, Brain and Muscle unchanged); ✅ done, merged 2026-12-11)
+**Decisions (quiz 2026-12-10):**
+- Free Gems: **20 welcome Gems** (once per account) + **under-limit streaks 7 / 30 / 100 days → 5 / 20 / 50 Gems**, each paid **once per account** by the server (the phone reports the streak, so a faked streak gains at most 75 Gems; paying with money stays the only open-ended source). No toll milestones or weekly goals for now.
+- Streak rule: a day counts only if the user had limits and **no limit got any extra time** (no toll passed, no Bamboo fed). A day without a summary (phone off all day) breaks the streak.
+- **Gems → Bamboo at 1 : 2**, bundles **15 → 30, 30 → 60, 60 → 120**. Bought Bamboo is **neutral** and needs internet.
+- Shop: **~24 items** drawn in code (colors, gradients, patterns): ~9 profile banners, ~9 avatar frames, ~6 Toll-screen themes. About half cost Bamboo (~50–150), half cost Gems (~20–60).
+- Ownership **split by currency**: Bamboo items are bought offline on the phone (Bamboo store + backup); Gem items are bought through the server, which records ownership.
+- Display: banner behind the Profile header and the Settings profile card; the framed initials avatar also shows small in **Home's top bar**; the equipped theme colors the Toll screen.
+- Shop tab: balances on top, tabs **Banners / Frames / Themes / Gems → Bamboo**; tap an item → bottom sheet with a live preview, price, Buy / Equip, and "Spend N Gems?" confirmation.
+
+**Supabase (migration `phase5b.sql`, ask before pushing):**
+- `gem_ledger` (uuid pk sent by the phone for idempotent retries, user_id, ts, signed `delta`, `reason` check list: welcome / streak_7 / streak_30 / streak_100 / buy_bamboo / buy_item, later purchase; `ref`). RLS: select own; **no direct insert**, only through the RPCs. Unique index so each once-only reason exists once per user.
+- `shop_gem_items` (id, kind, gem price): the server's price list for Gem items (seeded by the migration; the phone's catalog must match).
+- `owned_items` (user_id, item_id, ts; pk both). RLS select own; written only by `buy_item`.
+- RPCs (security definer, a per-user lock so two taps can't overspend): `gem_state()` → balance + owned Gem items; `claim_welcome(id)`; `claim_streak(id, days)` (7/30/100 only); `buy_bamboo(id, bundle)` → returns the Bamboo amount; `buy_item(id, item_id)`. All reject a balance going below 0 and return the existing result when the same id is sent again.
+- `bamboo_events.source` gains `gems` and `shop` (Bamboo spent on items).
+
+**Phone:**
+- `src/features/gems/`: pure `rules.ts` (bundles, milestones, streak from day summaries; unit-tested), `api.ts` (RPC calls with phone-made ids; a pending claim is retried on the next foreground), `store.ts` (cached balance + owned Gem items for offline display; the server is the source of truth).
+- Streak: the midnight check (same day summaries as the bonus) updates `streak {count, lastDay}` in the economy store and queues milestone claims.
+- `src/features/shop/`: `catalog.ts` (ids, kind, currency, price, the colors/pattern for each item), Bamboo purchases through `economy/actions.ts` (`buyItemWithBamboo`, event source `shop`), equipped `{banner, frame, theme}` saved and included in the backup.
+- Tokens: `gem #8B5CF6`, `gemDark #6D3FD9`, `gemSoft`; `GemChip` next to `BambooChip`. Toll-screen themes = token palettes in `tokens.ts`.
+- Screens: Shop tab (replaces the placeholder), Home top bar adds Gems + the small framed avatar, a welcome-Gems card and a streak card ("4-day streak · 3 to go for 5 Gems"), Profile and Settings card show the banner + frame, the Toll screen uses the theme.
+- EU rules kept: no random paid items, clear confirmations; real-money prices next to Gems arrive with purchases in Phase 7.
+
+**Verification:** tsc, eslint, Jest (bundles, streak rules incl. gaps and extra-time days, catalog ids/prices match the migration); SQL check with two throwaway users (can't insert into the ledger, can't read others, welcome/streak only once, no overspending with parallel calls, retried ids don't charge twice, unknown item rejected); phone (debug + release): welcome Gems, Gems → Bamboo bundle then feed, buy + equip a Bamboo item offline and a Gem item online, theme on the Toll screen, backup restore keeps owned and equipped items.
+
 **Two currencies**
 - **Bamboo** 🎋 = the time currency. Earned by tolls, practice and idle farming; also bought with Gems. Lives **on the phone** (earned and spent offline, synced through the outbox like toll events). Cheating it only cheats yourself.
 - **Gems** 💎 = the premium currency. Bought with real money (Play Billing via RevenueCat; ₹ and € price tables) or earned from rare milestones. Lives **on the server** (Supabase ledger, purchases verified by a RevenueCat webhook → Edge Function). Gems → Bamboo and Gem shop purchases need internet; earning and spending Bamboo never does.
@@ -310,6 +337,7 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 - Privacy policy (free GitHub Pages site), Data safety form (the camera runs only on the phone, nothing is uploaded), Accessibility declaration + video, store listing.
 - **New personal Play accounts must run a closed test with at least 12 testers for 14 days before going public.** Line up testers early, around Phase 5.
 - During the closed test, check the blocker's battery use on a few testers' phones (different brands, especially Samsung and Xiaomi) and in Play Console's Android vitals.
+- Before going public, reset the owner's test Gems (ledger rows with reason `dev_grant` from Phase 5b testing) or the whole test account.
 
 ---
 

@@ -4,6 +4,7 @@ import { clearHistory } from '@/features/brain/history';
 import { clearBank } from '@/features/questions/bankDb';
 import { useBrain } from '@/features/brain/store';
 import { useEconomy } from '@/features/economy/store';
+import { useGems } from '@/features/gems/store';
 import { useMuscle } from '@/features/muscle/store';
 import * as outbox from '@/features/sync/outboxDb';
 import { supabase } from '@/features/sync/supabase';
@@ -184,6 +185,7 @@ function resetLocalAccountData(): void {
   useBrain.getState().resetProgress();
   useMuscle.getState().resetAll();
   useEconomy.getState().reset();
+  useGems.getState().reset();
   resetSnapshots();
   const acc = useAccount.getState();
   acc.setProfile(null);

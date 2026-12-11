@@ -2,6 +2,9 @@ import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { NO_STREAK, type Streak } from '@/features/gems/rules';
+import { NOTHING_EQUIPPED, type Equipped } from '@/features/shop/catalog';
+
 import { EMPTY_WALLET, type Wallet, type WeekCount } from './rules';
 
 /** The last midnight bonus, shown once on Home. */
@@ -20,6 +23,14 @@ export type EconomyData = {
   week: WeekCount;
   /** Finished days whose midnight bonus was already given. */
   claimedDays: string[];
+  /** Shop items bought with Bamboo (Gem items are kept by the server, see features/gems). */
+  owned: string[];
+  /** What's worn: banner and frame on the profile, theme on the Toll screen. */
+  equipped: Equipped;
+  /** Days in a row under every limit (Phase 5b Gem milestones). */
+  streak: Streak;
+  /** Streak milestones (7/30/100) already sent to the server for their Gems. */
+  milestones: number[];
 };
 
 type EconomyState = EconomyData & {
@@ -40,6 +51,10 @@ export const EMPTY_ECONOMY: EconomyData = {
   freeUntil: null,
   week: { week: '', count: 0 },
   claimedDays: [],
+  owned: [],
+  equipped: { ...NOTHING_EQUIPPED },
+  streak: { ...NO_STREAK },
+  milestones: [],
 };
 
 /**
@@ -72,6 +87,10 @@ export const useEconomy = create<EconomyState>()(
         freeUntil: s.freeUntil,
         week: s.week,
         claimedDays: s.claimedDays,
+        owned: s.owned,
+        equipped: s.equipped,
+        streak: s.streak,
+        milestones: s.milestones,
         lastBonus: s.lastBonus,
         migrated: s.migrated,
       }),

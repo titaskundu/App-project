@@ -18,7 +18,9 @@ import { useLiveBlocker } from '@/features/blocker/useLiveBlocker';
 import { useMuscle } from '@/features/muscle/store';
 import { EXERCISE_ORDER, EXERCISE_TEXT } from '@/features/muscle/toll';
 import { useSync } from '@/features/sync/sync';
-import { Avatar } from '@/features/account/components/Avatar';
+import { useWorn } from '@/features/shop/actions';
+import { bannerById, frameById } from '@/features/shop/catalog';
+import { BannerArt, FramedAvatar } from '@/features/shop/components/Art';
 import { useAccount } from '@/features/account/store';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -48,6 +50,9 @@ export default function SettingsScreen() {
         ? { text: `${near} almost out of time`, color: colors.sparkDark, icon: 'hourglass' as const }
         : { text: 'All within limits', color: colors.brainDark, icon: 'checkmark-circle' as const };
 
+  const worn = useWorn();
+  const banner = bannerById(worn.banner)?.look;
+  const frame = frameById(worn.frame)?.look;
   const topics = AREAS.filter((a) => brainAreas.includes(a.id));
   const shownTopics = topics.slice(0, MAX_TOPIC_CHIPS);
 
@@ -60,17 +65,20 @@ export default function SettingsScreen() {
           accessibilityRole="button"
           accessibilityLabel={`Profile: ${profile.displayName}, @${profile.username}`}
           onPress={() => router.push('/profile')}
-          style={({ pressed }) => [styles.row, styles.profile, pressed && styles.rowPressed]}>
-          <Avatar name={profile.displayName} size={56} />
-          <View style={styles.flex}>
-            <AppText variant="heading" numberOfLines={1}>
-              {profile.displayName}
-            </AppText>
-            <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-              {`@${profile.username} · ${sync.provider === 'google' ? 'Google' : 'Email'} · ${sync.pending > 0 ? 'syncing soon' : 'auto-sync on'}`}
-            </AppText>
+          style={({ pressed }) => [styles.row, styles.profileCard, pressed && styles.rowPressed]}>
+          {banner && <BannerArt look={banner} style={styles.profileBanner} />}
+          <View style={styles.profile}>
+            <FramedAvatar name={profile.displayName} size={56} frame={frame} />
+            <View style={styles.flex}>
+              <AppText variant="heading" numberOfLines={1}>
+                {profile.displayName}
+              </AppText>
+              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+                {`@${profile.username} · ${sync.provider === 'google' ? 'Google' : 'Email'} · ${sync.pending > 0 ? 'syncing soon' : 'auto-sync on'}`}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
           </View>
-          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </Pressable>
       )}
 
@@ -215,7 +223,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   rowPressed: { borderBottomWidth: 2, marginTop: 3 },
-  profile: { flexDirection: 'row', alignItems: 'center' },
+  profileCard: { padding: 0, gap: 0, overflow: 'hidden' },
+  profileBanner: { height: 44, borderRadius: 0 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.md },

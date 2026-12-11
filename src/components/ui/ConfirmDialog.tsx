@@ -23,6 +23,24 @@ type Props = {
   onCancel: () => void;
 };
 
+/** The icon circle matches the confirm button's color (e.g. violet for Gems, green for Bamboo). */
+function iconTint(tone: Tone): { bg: string; fg: string } {
+  switch (tone) {
+    case 'brain':
+      return { bg: colors.brainSoft, fg: colors.brainDark };
+    case 'muscle':
+      return { bg: colors.muscleSoft, fg: colors.muscleDark };
+    case 'spark':
+      return { bg: colors.sparkSoft, fg: colors.sparkDark };
+    case 'bamboo':
+      return { bg: colors.bambooSoft, fg: colors.bambooDark };
+    case 'gem':
+      return { bg: colors.gemSoft, fg: colors.gem };
+    default:
+      return { bg: colors.primarySoft, fg: colors.primary };
+  }
+}
+
 /**
  * Centered pop-up asking to confirm an action: dimmed backdrop, a chunky card that zooms in,
  * confirm + cancel. Tapping the backdrop or Android Back cancels.
@@ -62,8 +80,8 @@ export function ConfirmDialog({
         style={[styles.card, danger && styles.cardDanger]}
         accessibilityViewIsModal>
         {icon && (
-          <View style={[styles.icon, { backgroundColor: danger ? colors.dangerSoft : colors.primarySoft }]}>
-            <Ionicons name={icon} size={30} color={danger ? colors.danger : colors.primary} />
+          <View style={[styles.icon, { backgroundColor: danger ? colors.dangerSoft : iconTint(confirmTone).bg }]}>
+            <Ionicons name={icon} size={30} color={danger ? colors.danger : iconTint(confirmTone).fg} />
           </View>
         )}
         <AppText variant="heading" center color={danger ? colors.dangerDark : colors.text}>

@@ -70,6 +70,8 @@ export async function exportMyData(): Promise<void> {
     answers: await all('answers'),
     questionReports: await all('question_reports'),
     bamboo: await all('bamboo_events'),
+    gems: await all('gem_ledger'),
+    ownedItems: await all('owned_items'),
   };
   const file = new File(Paths.cache, `mind-muscle-sync-data-${new Date().toISOString().slice(0, 10)}.json`);
   file.create({ overwrite: true });

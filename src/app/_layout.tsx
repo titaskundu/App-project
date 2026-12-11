@@ -16,6 +16,7 @@ import { pendingPath } from '@/features/account/gate';
 import { useAccount } from '@/features/account/store';
 import { useAuthGate } from '@/features/account/useAuthGate';
 import { initEconomy, oldBankedMinutes } from '@/features/economy/actions';
+import { startGems } from '@/features/gems/api';
 import { startContentRefresh } from '@/features/questions/download';
 import { startSync } from '@/features/sync/sync';
 import { colors } from '@/theme/tokens';
@@ -28,6 +29,8 @@ startSync();
 startContentRefresh();
 // Bamboo: start the free days for a new setup; turn old banked minutes into Bamboo (once).
 initEconomy(oldBankedMinutes());
+// Gems: welcome gift, queued requests and the balance, on sign-in and each time the app opens.
+startGems();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -84,6 +87,8 @@ export default function RootLayout() {
           <Stack.Screen name="interests" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="blocked-apps" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
+          {/* Shop item sheet: see-through, so it slides up over the Shop and its tab bar. */}
+          <Stack.Screen name="shop-item" options={{ presentation: 'transparentModal', animation: 'fade' }} />
         </Stack.Protected>
 
         {/* Signed out (or mid sign-up): welcome, email sign-up, log-in. */}

@@ -114,7 +114,11 @@ export type BambooSource =
   | 'midnight'
   | 'migration'
   | 'feed'
-  | 'limit_change';
+  | 'limit_change'
+  /** Bamboo bought with Gems (Phase 5b). */
+  | 'gems'
+  /** Bamboo spent on a shop item (Phase 5b). */
+  | 'shop';
 
 export type BambooEventInput = {
   source: BambooSource;

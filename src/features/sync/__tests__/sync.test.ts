@@ -234,6 +234,10 @@ describe('Bamboo (Phase 5a)', () => {
       freeUntil: 1_800_000_000_000,
       week: { week: '2026-12-07', count: 2 },
       claimedDays: ['2026-12-07'],
+      owned: ['banner_dots', 'theme_mint'],
+      equipped: { banner: 'banner_dots', frame: 'frame_violet', theme: null },
+      streak: { count: 4, lastDay: '2026-12-08' },
+      milestones: [7],
     };
     expect(readEconomy(good)).toEqual(good);
     expect(
@@ -243,6 +247,12 @@ describe('Bamboo (Phase 5a)', () => {
         week: { week: 'monday', count: 5 },
         freeUntil: -1,
         claimedDays: ['2026-12-07', 3, 'x'],
+        // Gem items, unknown ids and duplicates are dropped from Bamboo-owned items.
+        owned: ['banner_dots', 'banner_dots', 'frame_violet', 'nope', 4],
+        // An item of the wrong kind can't be worn in that slot.
+        equipped: { banner: 'frame_teal', frame: 'frame_teal', theme: 'x' },
+        streak: { count: -3, lastDay: 'yesterday' },
+        milestones: [7, 8, '7', 100],
       })
     ).toEqual({
       wallet: { brain: 0, muscle: 0, neutral: 3 },
@@ -252,6 +262,10 @@ describe('Bamboo (Phase 5a)', () => {
       freeUntil: null,
       week: { week: '', count: 0 },
       claimedDays: ['2026-12-07'],
+      owned: ['banner_dots'],
+      equipped: { banner: null, frame: 'frame_teal', theme: null },
+      streak: { count: 0, lastDay: null },
+      milestones: [7, 100],
     });
     expect(readEconomy({ fedTotal: 3 })).toBeNull();
     const backup = readBackup([{ key: 'economy', data: good, updated_at: '2026-12-09T00:00:00Z' }]);

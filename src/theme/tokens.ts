@@ -3,6 +3,7 @@
  * One source of truth for color, type, spacing and shape.
  * Do NOT use Duolingo-like greens. Brain = teal, Muscle = coral, gold = rewards/bonuses.
  * Bamboo (Phase 5a) is the one green: a soft bamboo green the user picked, with navy text on it.
+ * Gems (Phase 5b) are violet, with white text.
  */
 
 export const colors = {
@@ -26,6 +27,10 @@ export const colors = {
   bamboo: '#6BBF59', // bamboo green — Bamboo currency (navy text on it, not white)
   bambooDark: '#3F8A33', // edge, and text/icons on bambooSoft
   bambooSoft: '#E6F4E1',
+
+  gem: '#8B5CF6', // violet — Gems, the premium currency (Phase 5b)
+  gemDark: '#6D3FD9',
+  gemSoft: '#EDE4FF',
 
   // Surfaces
   background: '#FAF7F2', // warm cream
@@ -114,6 +119,7 @@ export const tones = {
   muscle: { bg: colors.muscle, edge: colors.muscleDark, fg: colors.textOnColor },
   spark: { bg: colors.spark, edge: colors.sparkDark, fg: colors.text },
   bamboo: { bg: colors.bamboo, edge: colors.bambooDark, fg: colors.text },
+  gem: { bg: colors.gem, edge: colors.gemDark, fg: colors.textOnColor },
   danger: { bg: colors.danger, edge: colors.dangerDark, fg: colors.textOnColor },
   neutral: { bg: colors.surface, edge: colors.border, fg: colors.primary },
   // White button with red text, for destructive actions that open a confirmation.

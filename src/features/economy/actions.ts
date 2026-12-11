@@ -84,6 +84,20 @@ export function payTollWithBamboo(scope: string, kind: Kind, earned: number, sou
   if (taken) feedTaken(scope, taken, true);
 }
 
+/**
+ * Spends Bamboo on something that isn't time (a shop item): taken in proportion from all kinds,
+ * and not counted as fed, so it doesn't shape the panda. Returns false when there isn't enough.
+ */
+export function spendBamboo(amount: number, source: BambooSource, detail?: Record<string, unknown>): boolean {
+  const n = Math.max(0, Math.round(amount));
+  if (n === 0) return true;
+  const taken = takeProportional(useEconomy.getState().wallet, n);
+  if (!taken) return false;
+  useEconomy.setState((s) => ({ wallet: subWallets(s.wallet, taken) }));
+  record(source, subWallets({ brain: 0, muscle: 0, neutral: 0 }, taken), { detail });
+  return true;
+}
+
 /** Bamboo waiting in the idle pile right now. */
 export function idlePileNow(): number {
   try {

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui/AppText';
@@ -19,6 +19,8 @@ import { feedBamboo } from '@/features/economy/actions';
 import { BAMBOO_ICON } from '@/features/economy/components/Bamboo';
 import { FEED_MAX, FEED_STEP } from '@/features/economy/rules';
 import { useBambooTotal } from '@/features/economy/store';
+import { useWorn } from '@/features/shop/actions';
+import { themeById } from '@/features/shop/catalog';
 import { colors, modeTones, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
 
@@ -39,6 +41,8 @@ export default function TollScreen() {
   const scope = params.scope || pkg;
   const { apps, loadApps, refresh, today, targets, shortFormApps } = useBlocker();
   const bamboo = useBambooTotal();
+  // Shop theme (Phase 5b): page background and a soft disc behind the app's ring.
+  const theme = themeById(useWorn().theme).look;
   const name = scopeLabel(apps, shortFormApps, scope);
   const used = today?.usage[scope] ?? 0;
   const count = isShortScope(scope) ? (today?.counts[scope] ?? 0) : 0;
@@ -89,10 +93,10 @@ export default function TollScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <View>
+          <View style={[styles.spot, { backgroundColor: theme.spot, borderColor: theme.edge }]}>
             <UsageRing size={150} stroke={10} rings={[{ ratio, color: modeTones[kind].color }]}>
               <AppIcon pkg={pkg} label={name} size={68} />
             </UsageRing>
@@ -158,7 +162,7 @@ export default function TollScreen() {
             </AppText>
           </Pressable>
         )}
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -263,13 +267,16 @@ function TollRow({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { flex: 1, padding: space.md, gap: space.md },
+  // Fills the screen when it fits (flexGrow) and scrolls on short screens instead of overlapping.
+  content: { flexGrow: 1, padding: space.md, gap: space.md },
   // The hero takes the free space, so the options sit low, within thumb reach.
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  hero: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  // Soft disc behind the ring, in the theme's colors.
+  spot: { padding: 10, borderRadius: radius.full, borderWidth: 2 },
   panda: {
     position: 'absolute',
-    right: -6,
-    bottom: -2,
+    right: 4,
+    bottom: 6,
     width: 52,
     height: 52,
     borderRadius: radius.full,
