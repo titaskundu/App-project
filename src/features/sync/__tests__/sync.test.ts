@@ -235,7 +235,7 @@ describe('Bamboo (Phase 5a)', () => {
       week: { week: '2026-12-07', count: 2 },
       claimedDays: ['2026-12-07'],
       owned: ['banner_dots', 'theme_mint'],
-      equipped: { banner: 'banner_dots', frame: 'frame_violet', theme: null },
+      equipped: { banner: 'banner_dots', frame: 'frame_violet', theme: null, head: 'head_beanie', face: null, neck: 'neck_medal' },
       streak: { count: 4, lastDay: '2026-12-08' },
       milestones: [7],
     };
@@ -250,7 +250,7 @@ describe('Bamboo (Phase 5a)', () => {
         // Gem items, unknown ids and duplicates are dropped from Bamboo-owned items.
         owned: ['banner_dots', 'banner_dots', 'frame_violet', 'nope', 4],
         // An item of the wrong kind can't be worn in that slot.
-        equipped: { banner: 'frame_teal', frame: 'frame_teal', theme: 'x' },
+        equipped: { banner: 'frame_teal', frame: 'frame_teal', theme: 'x', head: 'face_star' }, // wrong slots; no face/neck (a 5b backup)
         streak: { count: -3, lastDay: 'yesterday' },
         milestones: [7, 8, '7', 100],
       })
@@ -263,7 +263,7 @@ describe('Bamboo (Phase 5a)', () => {
       week: { week: '', count: 0 },
       claimedDays: ['2026-12-07'],
       owned: ['banner_dots'],
-      equipped: { banner: null, frame: 'frame_teal', theme: null },
+      equipped: { banner: null, frame: 'frame_teal', theme: null, head: null, face: null, neck: null },
       streak: { count: 0, lastDay: null },
       milestones: [7, 100],
     });

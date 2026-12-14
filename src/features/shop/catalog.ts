@@ -1,12 +1,16 @@
 /**
- * The shop's items (Phase 5b). Everything is drawn in code from the `look` below: no images.
+ * The shop's items (Phase 5b; panda outfits Phase 6a). Banners, frames and themes are drawn in code
+ * from the `look` below; outfits are images in assets/panda (see features/panda/art.ts).
  *
  * Bamboo items are bought on the phone (works offline). Gem items are bought through the server,
  * whose price list (`shop_gem_items` in supabase/migrations/20261210000000_phase5b.sql) must match
  * this file: a unit test compares them.
  */
 
-export type ItemKind = 'banner' | 'frame' | 'theme';
+/** Where a panda outfit sits. Each slot is its own kind, so one of each can be worn. */
+export type OutfitSlot = 'head' | 'face' | 'neck';
+export const OUTFIT_SLOTS: OutfitSlot[] = ['head', 'face', 'neck'];
+export type ItemKind = 'banner' | 'frame' | 'theme' | OutfitSlot;
 export type Currency = 'bamboo' | 'gems';
 
 /** A profile banner: a pattern or gradient behind the profile header. */
@@ -24,7 +28,9 @@ type Base = { id: string; name: string; currency: Currency; price: number };
 export type BannerItem = Base & { kind: 'banner'; look: BannerLook };
 export type FrameItem = Base & { kind: 'frame'; look: FrameLook };
 export type ThemeItem = Base & { kind: 'theme'; look: ThemeLook };
-export type ShopItem = BannerItem | FrameItem | ThemeItem;
+/** A panda outfit: an image placed on the panda's head, face or neck. `tint` colors its tile until the art exists. */
+export type OutfitItem = Base & { kind: OutfitSlot; tint: string };
+export type ShopItem = BannerItem | FrameItem | ThemeItem | OutfitItem;
 
 export const BANNERS: BannerItem[] = [
   { id: 'banner_dots', kind: 'banner', name: 'Polka Cream', currency: 'bamboo', price: 50, look: { pattern: 'dots', bg: '#FFF4CC', fg: '#F5B700' } },
@@ -69,8 +75,23 @@ export const THEMES: ThemeItem[] = [
   { id: 'theme_forest', kind: 'theme', name: 'Forest', currency: 'gems', price: 50, look: { bg: '#F1F8EE', spot: '#E6F4E1', edge: '#BFE2B4' } },
 ];
 
+export const OUTFITS: OutfitItem[] = [
+  { id: 'head_beanie', kind: 'head', name: 'Cozy Beanie', currency: 'bamboo', price: 80, tint: '#4F46E5' },
+  { id: 'head_cap', kind: 'head', name: 'Coral Cap', currency: 'bamboo', price: 80, tint: '#FF6B57' },
+  { id: 'head_wizard', kind: 'head', name: 'Wizard Hat', currency: 'gems', price: 40, tint: '#8B5CF6' },
+  { id: 'head_crown', kind: 'head', name: 'Gold Crown', currency: 'gems', price: 50, tint: '#F5B700' },
+  { id: 'face_round', kind: 'face', name: 'Round Glasses', currency: 'bamboo', price: 100, tint: '#7A4A2A' },
+  { id: 'face_monocle', kind: 'face', name: 'Monocle', currency: 'bamboo', price: 120, tint: '#F5B700' },
+  { id: 'face_star', kind: 'face', name: 'Star Shades', currency: 'gems', price: 30, tint: '#F5B700' },
+  { id: 'face_heart', kind: 'face', name: 'Heart Shades', currency: 'gems', price: 30, tint: '#FF6B57' },
+  { id: 'neck_scarf', kind: 'neck', name: 'Coral Scarf', currency: 'bamboo', price: 80, tint: '#FF6B57' },
+  { id: 'neck_bowtie', kind: 'neck', name: 'Polka Bow Tie', currency: 'bamboo', price: 100, tint: '#4F46E5' },
+  { id: 'neck_bandana', kind: 'neck', name: 'Gold Bandana', currency: 'gems', price: 25, tint: '#F5B700' },
+  { id: 'neck_medal', kind: 'neck', name: 'Gold Medal', currency: 'gems', price: 40, tint: '#8B5CF6' },
+];
+
 /** Everything for sale (the free default theme isn't). */
-export const ITEMS: ShopItem[] = [...BANNERS, ...FRAMES, ...THEMES];
+export const ITEMS: ShopItem[] = [...BANNERS, ...FRAMES, ...THEMES, ...OUTFITS];
 
 const BY_ID: Record<string, ShopItem> = Object.fromEntries([...ITEMS, DEFAULT_THEME].map((i) => [i.id, i]));
 
@@ -80,6 +101,15 @@ export function itemById(id: string | null | undefined): ShopItem | undefined {
 
 export function itemsOf(kind: ItemKind): ShopItem[] {
   return ITEMS.filter((i) => i.kind === kind);
+}
+
+export function isOutfit(item: ShopItem): item is OutfitItem {
+  return (OUTFIT_SLOTS as string[]).includes(item.kind);
+}
+
+export function outfitById(id: string | null | undefined): OutfitItem | undefined {
+  const i = itemById(id);
+  return i && isOutfit(i) ? i : undefined;
 }
 
 export function bannerById(id: string | null | undefined): BannerItem | undefined {
@@ -98,9 +128,9 @@ export function themeById(id: string | null | undefined): ThemeItem {
   return i?.kind === 'theme' ? i : DEFAULT_THEME;
 }
 
-/** What's worn on the profile / Toll screen. Ids of owned items, or null. */
-export type Equipped = { banner: string | null; frame: string | null; theme: string | null };
-export const NOTHING_EQUIPPED: Equipped = { banner: null, frame: null, theme: null };
+/** What's worn on the profile / Toll screen / panda. Ids of owned items, or null. */
+export type Equipped = Record<ItemKind, string | null>;
+export const NOTHING_EQUIPPED: Equipped = { banner: null, frame: null, theme: null, head: null, face: null, neck: null };
 
 /** Owned ids from both lists (the free default theme is always owned). */
 export function ownedIds(bambooOwned: string[], gemOwned: string[]): Set<string> {
@@ -113,6 +143,14 @@ export function ownedIds(bambooOwned: string[], gemOwned: string[]): Set<string>
  */
 export function wornOf(equipped: Equipped, bambooOwned: string[], gemOwned: string[]): Equipped {
   const owned = ownedIds(bambooOwned, gemOwned);
-  const keep = (id: string | null) => (id && owned.has(id) ? id : null);
-  return { banner: keep(equipped.banner), frame: keep(equipped.frame), theme: keep(equipped.theme) };
+  // Older backups have no outfit slots (undefined): treat them as nothing worn.
+  const keep = (id: string | null | undefined) => (id && owned.has(id) ? id : null);
+  return {
+    banner: keep(equipped.banner),
+    frame: keep(equipped.frame),
+    theme: keep(equipped.theme),
+    head: keep(equipped.head),
+    face: keep(equipped.face),
+    neck: keep(equipped.neck),
+  };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEFAULT_THEME, ITEMS, itemById, ownedIds, themeById, wornOf } from '@/features/shop/catalog';
+import { DEFAULT_THEME, ITEMS, itemById, NOTHING_EQUIPPED, outfitById, ownedIds, themeById, wornOf, type Equipped } from '@/features/shop/catalog';
 
 import {
   advanceStreak,
@@ -16,7 +16,7 @@ import {
 
 // Jest runs in Node, but the app's tsconfig has no Node types: declare the two bits used here.
 declare const __dirname: string;
-declare function require(id: 'fs'): { readFileSync(path: string, encoding: 'utf8'): string };
+declare function require(id: 'fs'): { readFileSync(path: string, encoding: 'utf8'): string; readdirSync(path: string): string[] };
 
 const good = (day: string): StreakDay => ({ day, extra: {}, targets: { 'com.instagram.android:short': 15 } });
 const extra = (day: string): StreakDay => ({ day, extra: { 'com.instagram.android:short': 600_000 }, targets: { 'com.instagram.android:short': 15 } });
@@ -97,7 +97,7 @@ describe('shop catalog', () => {
   it('has unique ids and sensible prices', () => {
     const ids = ITEMS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ITEMS.length).toBe(24);
+    expect(ITEMS.length).toBe(36);
     for (const i of ITEMS) {
       expect(i.id).toMatch(/^[a-z0-9_]{2,40}$/);
       expect(i.id.startsWith(i.kind)).toBe(true);
@@ -106,8 +106,11 @@ describe('shop catalog', () => {
   });
 
   it('matches the server price list for Gem items', () => {
-    const sql = require('fs').readFileSync(`${__dirname}/../../../../supabase/migrations/20261210000000_phase5b.sql`, 'utf8');
-    const seeded = [...sql.matchAll(/\('([a-z0-9_]+)', '(banner|frame|theme)', (\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3])]);
+    // Every migration that seeds shop_gem_items (5b: banners/frames/themes, 6a: outfits).
+    const fs = require('fs');
+    const dir = `${__dirname}/../../../../supabase/migrations`;
+    const sql = fs.readdirSync(dir).map((f: string) => fs.readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+    const seeded = [...sql.matchAll(/\('([a-z0-9_]+)', '(banner|frame|theme|head|face|neck)', (\d+)\)/g)].map((m) => [m[1], m[2], Number(m[3])]);
     const phone = ITEMS.filter((i) => i.currency === 'gems').map((i) => [i.id, i.kind, i.price]);
     expect(seeded.sort()).toEqual(phone.sort());
   });
@@ -115,11 +118,19 @@ describe('shop catalog', () => {
   it('only shows worn items that are owned; the default theme is always owned', () => {
     const owned = ownedIds(['banner_dots'], ['frame_violet']);
     expect(owned.has(DEFAULT_THEME.id)).toBe(true);
-    expect(wornOf({ banner: 'banner_dots', frame: 'frame_aurora', theme: 'theme_mint' }, ['banner_dots'], ['frame_violet'])).toEqual({
+    const old = { banner: 'banner_dots', frame: 'frame_aurora', theme: 'theme_mint' } as unknown as Equipped; // a 5b backup: no outfit slots
+    expect(wornOf(old, ['banner_dots'], ['frame_violet'])).toEqual({
       banner: 'banner_dots',
       frame: null,
       theme: null,
+      head: null,
+      face: null,
+      neck: null,
     });
+    expect(wornOf({ ...NOTHING_EQUIPPED, head: 'head_beanie', neck: 'neck_medal' }, ['head_beanie'], []).head).toBe('head_beanie');
+    expect(wornOf({ ...NOTHING_EQUIPPED, neck: 'neck_medal' }, [], []).neck).toBeNull();
+    expect(outfitById('face_star')?.kind).toBe('face');
+    expect(outfitById('banner_dots')).toBeUndefined();
     expect(themeById(null)).toBe(DEFAULT_THEME);
     expect(themeById('banner_dots')).toBe(DEFAULT_THEME);
     expect(itemById('nope')).toBeUndefined();

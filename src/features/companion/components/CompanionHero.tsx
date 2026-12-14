@@ -11,9 +11,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/AppText';
+import { Panda } from '@/features/panda/components/Panda';
 import { colors, radius, space } from '@/theme/tokens';
 
-/** Size of the mascot's stage. Phase 6's 3D red panda renders into a box this big. */
+/** Size of the mascot's stage. The red panda renders into a box this big. */
 export const MASCOT_SIZE = 168;
 
 type Props = {
@@ -22,8 +23,8 @@ type Props = {
   /** Bubble outline color: brand for normal, warn/danger when an app is near/over its limit. */
   color: string;
   /**
-   * The mascot itself. Defaults to the placeholder emoji; Phase 6 passes the 3D red panda
-   * (brainy / athletic / zen image with outfit layers) here without touching the stage.
+   * The mascot itself. Defaults to a plain, happy zen panda (signed-out and setup screens); Home
+   * passes the user's own panda (look from feeding, outfits, tap reactions).
    */
   mascot?: ReactNode;
 };
@@ -59,11 +60,7 @@ export function CompanionHero({ text, color, mascot }: Props) {
         <View style={styles.spotlight} />
         <Animated.View style={[styles.floor, shadowStyle]} />
         <Animated.View style={[styles.mascot, floatStyle]}>
-          {mascot ?? (
-            <AppText style={styles.emoji} accessibilityLabel="Your red panda companion">
-              🐼
-            </AppText>
-          )}
+          {mascot ?? <Panda size={MASCOT_SIZE} look={DEFAULT_LOOK} worn={NO_OUTFITS} />}
         </Animated.View>
       </View>
 
@@ -78,6 +75,9 @@ export function CompanionHero({ text, color, mascot }: Props) {
     </View>
   );
 }
+
+const DEFAULT_LOOK = { style: 'zen', mood: 'proud' } as const;
+const NO_OUTFITS = { head: null, face: null, neck: null };
 
 const STAGE = MASCOT_SIZE + 40;
 
@@ -109,7 +109,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 112, lineHeight: 140 },
   bubbleWrap: { alignSelf: 'stretch', alignItems: 'center' },
   // Little triangle pointing up at the mascot.
   tail: {
@@ -123,6 +122,9 @@ const styles = StyleSheet.create({
   },
   bubble: {
     alignSelf: 'stretch',
+    // Room for two lines, so the page doesn't jump when the line changes (e.g. after a tap).
+    minHeight: 2 * 26 + 2 * space.md + 7,
+    justifyContent: 'center',
     paddingVertical: space.md,
     paddingHorizontal: space.lg,
     borderRadius: radius.lg,

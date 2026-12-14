@@ -224,7 +224,7 @@ function readEquipped(data: unknown): Equipped {
     const id = isObj(data) ? data[kind] : null;
     return typeof id === 'string' && itemById(id)?.kind === kind ? id : null;
   };
-  return { banner: pick('banner'), frame: pick('frame'), theme: pick('theme') };
+  return { banner: pick('banner'), frame: pick('frame'), theme: pick('theme'), head: pick('head'), face: pick('face'), neck: pick('neck') };
 }
 
 /** Builds a Backup from `user_state` rows (unknown keys and bad data are ignored). */

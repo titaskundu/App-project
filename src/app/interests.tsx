@@ -12,8 +12,10 @@ import { AREAS } from '@/features/brain/areas';
 import { difficultyFor } from '@/features/brain/rating';
 import { useBrain } from '@/features/brain/store';
 import type { Area } from '@/features/brain/types';
+import { PandaFace } from '@/features/panda/components/Panda';
 import { colors, radius, space } from '@/theme/tokens';
 
+const NO_OUTFITS = { head: null, face: null, neck: null };
 const REACTIONS = ['Ooh, good pick!', 'Big brain energy.', 'Love that.', 'Now we’re talking!', 'You’ve got range!'];
 
 /**
@@ -61,7 +63,8 @@ export default function InterestsScreen() {
 
         <View style={styles.mascotRow}>
           <View style={styles.mascot}>
-            <AppText variant="title">🐼</AppText>
+            {/* Turns brainy once you pick something. */}
+            <PandaFace size={60} look={{ style: count > 0 ? 'brainy' : 'zen', mood: 'proud' }} worn={NO_OUTFITS} />
           </View>
           <View style={styles.bubble}>
             <AppText variant="bodyLg" numberOfLines={2}>

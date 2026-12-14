@@ -60,3 +60,6 @@ supabase/.temp/
 
 # Question bank scratch files (blind copies, checker answers, retired list)
 content/questions/.work/
+
+# Phase 6a: Gemini originals (big); the processed images in assets/panda are committed
+assets/panda/raw/

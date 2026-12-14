@@ -1,11 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useId, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/features/account/components/Avatar';
+import { outfitImage } from '@/features/panda/art';
 import { colors, radius } from '@/theme/tokens';
 
-import type { BannerLook, FrameLook, ShopItem, ThemeLook } from '../catalog';
+import type { BannerLook, FrameLook, OutfitItem, OutfitSlot, ShopItem, ThemeLook } from '../catalog';
 
 /**
  * Shop items drawn in code (Phase 5b). Banners are drawn in a 300 × 100 box that's cropped to fit
@@ -147,12 +150,26 @@ export function ThemeSwatch({ look, size }: { look: ThemeLook; size: number }) {
   );
 }
 
+const SLOT_ICON: Record<OutfitSlot, keyof typeof Ionicons.glyphMap> = { head: 'happy', face: 'glasses', neck: 'ribbon' };
+
+/** A panda outfit on its own: its image, or a tinted placeholder until the art is in. */
+export function OutfitArt({ item, size }: { item: OutfitItem; size: number }) {
+  const img = outfitImage(item.id);
+  if (img) return <Image source={img.src} style={{ width: size, height: size }} contentFit="contain" accessibilityIgnoresInvertColors />;
+  return (
+    <View style={[styles.center, { width: size, height: size, borderRadius: size / 2, backgroundColor: item.tint + '22' }]}>
+      <Ionicons name={SLOT_ICON[item.kind]} size={size * 0.5} color={item.tint} />
+    </View>
+  );
+}
+
 /** Any shop item's art: a tile-sized or big preview. */
 export function ItemArt({ item, name, size }: { item: ShopItem; name: string; size: 'tile' | 'big' }) {
   const big = size === 'big';
   if (item.kind === 'banner') return <BannerArt look={item.look} style={{ height: big ? 120 : 64, width: '100%' }} />;
   if (item.kind === 'frame') return <FramedAvatar name={name || 'You'} size={big ? 112 : 64} frame={item.look} />;
-  return <ThemeSwatch look={item.look} size={big ? 96 : 50} />;
+  if (item.kind === 'theme') return <ThemeSwatch look={item.look} size={big ? 96 : 50} />;
+  return <OutfitArt item={item} size={big ? 112 : 68} />;
 }
 
 const styles = StyleSheet.create({

@@ -19,6 +19,7 @@ import { feedBamboo } from '@/features/economy/actions';
 import { BAMBOO_ICON } from '@/features/economy/components/Bamboo';
 import { FEED_MAX, FEED_STEP } from '@/features/economy/rules';
 import { useBambooTotal } from '@/features/economy/store';
+import { PandaFace, usePanda } from '@/features/panda/components/Panda';
 import { useWorn } from '@/features/shop/actions';
 import { themeById } from '@/features/shop/catalog';
 import { colors, modeTones, radius, space } from '@/theme/tokens';
@@ -43,6 +44,7 @@ export default function TollScreen() {
   const bamboo = useBambooTotal();
   // Shop theme (Phase 5b): page background and a soft disc behind the app's ring.
   const theme = themeById(useWorn().theme).look;
+  const panda = usePanda();
   const name = scopeLabel(apps, shortFormApps, scope);
   const used = today?.usage[scope] ?? 0;
   const count = isShortScope(scope) ? (today?.counts[scope] ?? 0) : 0;
@@ -101,7 +103,7 @@ export default function TollScreen() {
               <AppIcon pkg={pkg} label={name} size={68} />
             </UsageRing>
             <View style={styles.panda}>
-              <AppText variant="heading">🐼</AppText>
+              <PandaFace size={56} look={panda.look} worn={panda.worn} />
             </View>
           </View>
           <AppText variant="title" center>
@@ -275,10 +277,10 @@ const styles = StyleSheet.create({
   spot: { padding: 10, borderRadius: radius.full, borderWidth: 2 },
   panda: {
     position: 'absolute',
-    right: 4,
-    bottom: 6,
-    width: 52,
-    height: 52,
+    right: 0,
+    bottom: 2,
+    width: 64,
+    height: 64,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
     borderWidth: 2,

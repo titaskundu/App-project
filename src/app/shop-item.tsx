@@ -17,8 +17,9 @@ import { buyBamboo, buyGemItem, type GemFailure } from '@/features/gems/api';
 import { GemChip, GEM_ICON } from '@/features/gems/components/Gem';
 import { BUNDLES } from '@/features/gems/rules';
 import { useGems } from '@/features/gems/store';
+import { Panda, usePanda } from '@/features/panda/components/Panda';
 import { buyWithBamboo, equip, unequip, useOwnedIds, useWorn } from '@/features/shop/actions';
-import { bannerById, DEFAULT_THEME, frameById, itemById, type ShopItem } from '@/features/shop/catalog';
+import { bannerById, DEFAULT_THEME, frameById, isOutfit, itemById, type ShopItem } from '@/features/shop/catalog';
 import { BannerArt, FramedAvatar, ThemeSwatch } from '@/features/shop/components/Art';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -133,7 +134,11 @@ function ItemSheet({ item, onClose }: { item: ShopItem; onClose: () => void }) {
             ? 'A banner behind your profile, in Settings and on your Profile page.'
             : item.kind === 'frame'
               ? 'A frame around your avatar on Home, Settings and your Profile.'
-              : 'Colors for your Toll screen, the one you see when a limit is reached.'}
+              : item.kind === 'theme'
+                ? 'Colors for your Toll screen, the one you see when a limit is reached.'
+                : item.kind === 'neck'
+                  ? 'For your panda, on Home.'
+                  : 'For your panda, on Home and on the Toll screen.'}
         </AppText>
         {!owned && (
           <AppText variant="caption" color={colors.textMuted}>
@@ -163,8 +168,19 @@ function ItemSheet({ item, onClose }: { item: ShopItem; onClose: () => void }) {
   );
 }
 
-/** The item on your own profile header (banners and frames), or a big Toll-screen swatch. */
+/** Your panda trying on an outfit (with your other outfits still on). */
+function OutfitPreview({ item }: { item: ShopItem }) {
+  const panda = usePanda();
+  return (
+    <View style={styles.previewTheme}>
+      <Panda size={180} look={panda.look} worn={{ ...panda.worn, [item.kind]: item.id }} />
+    </View>
+  );
+}
+
+/** The item on your own profile header (banners and frames), a big Toll-screen swatch, or your panda wearing it. */
 function Preview({ item, name, wornBanner, wornFrame }: { item: ShopItem; name: string; wornBanner: string | null; wornFrame: string | null }) {
+  if (isOutfit(item)) return <OutfitPreview item={item} />;
   if (item.kind === 'theme') {
     return (
       <View style={styles.previewTheme}>

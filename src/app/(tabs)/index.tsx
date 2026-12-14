@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
@@ -9,7 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
 import { Screen } from '@/components/ui/Screen';
 import { useBrain } from '@/features/brain/store';
-import { CompanionHero } from '@/features/companion/components/CompanionHero';
+import { CompanionHero, MASCOT_SIZE } from '@/features/companion/components/CompanionHero';
 import { PRACTICE_PASS, PRACTICE_QUESTIONS } from '@/features/brain/toll';
 import { TodayAppsCard } from '@/features/blocker/components/TodayAppsCard';
 import { byUrgency, scopeStatuses, worstLevel } from '@/features/blocker/limits';
@@ -24,13 +24,15 @@ import { GEM_ICON } from '@/features/gems/components/Gem';
 import { currentStreak, nextMilestone } from '@/features/gems/rules';
 import { useGems } from '@/features/gems/store';
 import { useAccount } from '@/features/account/store';
+import { TappablePanda, usePanda } from '@/features/panda/components/Panda';
+import { pandaLine, patLine, type LineTone } from '@/features/panda/lines';
 import { useWorn } from '@/features/shop/actions';
 import { frameById } from '@/features/shop/catalog';
 import { FramedAvatar } from '@/features/shop/components/Art';
 import { colors, radius, space } from '@/theme/tokens';
 
 /**
- * Home hub: a slim stats bar, the companion hero (Phase 6's 3D panda goes in its stage), then
+ * Home hub: a slim stats bar, the companion hero (the red panda: look from feeding, outfits, a line), then
  * Gem cards (welcome gift, streak), Bamboo cards (idle pile, midnight bonus), "Today's apps" and
  * practice. The top bar has your framed avatar (opens Profile), Bamboo and Gems. Hours Reclaimed is a
  * placeholder until Phase 6.
@@ -39,7 +41,9 @@ export default function HomeScreen() {
   useLiveBlocker();
   const hasTopics = useBrain((s) => s.areas.length > 0);
   const bamboo = useBambooTotal();
-  const line = useCompanionLine(bamboo);
+  const panda = usePanda();
+  const line = useCompanionLine(bamboo, panda.look.mood, panda.now);
+  const pat = usePat();
   const pile = useIdlePile();
   const bonus = useEconomy((s) => (s.lastBonus && !s.lastBonus.seen ? s.lastBonus : null));
   const gems = useGems((s) => s.balance);
@@ -67,8 +71,12 @@ export default function HomeScreen() {
         <Stat icon={GEM_ICON} value={gems === null ? '–' : String(gems)} label="Gems" color={colors.gem} />
       </View>
 
-      {/* Hero: the companion's stage (the 3D red panda drops in here in Phase 6) */}
-      <CompanionHero text={line.text} color={line.color} />
+      {/* Hero: the red panda on its stage, with what it has to say */}
+      <CompanionHero
+        text={pat.text ?? line.text}
+        color={pat.text ? colors.primary : line.color}
+        mascot={<TappablePanda size={MASCOT_SIZE} look={panda.look} worn={panda.worn} onPress={pat.tap} />}
+      />
 
       {welcome && (
         <Card tint={colors.gemSoft} style={styles.bambooCard}>
@@ -182,19 +190,46 @@ export default function HomeScreen() {
   );
 }
 
-/** What the companion says, from today's state (most important thing first). */
-function useCompanionLine(bamboo: number): { text: string; color: string } {
+const TONE_COLOR: Record<LineTone, string> = {
+  primary: colors.primary,
+  danger: colors.danger,
+  warn: colors.warn,
+  brain: colors.brain,
+};
+
+/** What the panda says, from today's state (features/panda/lines.ts picks the line). */
+function useCompanionLine(bamboo: number, mood: Parameters<typeof pandaLine>[0]['mood'], now: number): { text: string; color: string } {
   const { apps, targets, today, accessibilityOn } = useBlocker();
   const pkgs = byUrgency(targets, today);
-  if (pkgs.length === 0) return { text: "Pick the apps you scroll too much. I'll keep watch.", color: colors.primary };
-  if (!accessibilityOn) return { text: 'Blocking is off! Turn it on in Settings so I can guard your apps.', color: colors.danger };
   const top = pkgs[0];
-  const level = worstLevel(scopeStatuses(targets, today, top));
-  const name = appLabel(apps, top);
-  if (level === 'over') return { text: `${name} is out of time. Pay a quick toll to get back in.`, color: colors.danger };
-  if (level === 'near') return { text: `Careful, ${name} is almost out of time.`, color: colors.warn };
-  if (bamboo > 0) return { text: `All within limits, and ${bamboo} Bamboo saved. Nice!`, color: colors.brain };
-  return { text: 'All within limits. A practice round earns Bamboo for later.', color: colors.brain };
+  const line = pandaLine({
+    hasTargets: pkgs.length > 0,
+    blockingOn: accessibilityOn,
+    top: top ? { name: appLabel(apps, top), level: worstLevel(scopeStatuses(targets, today, top)) } : null,
+    mood,
+    bamboo,
+    hour: new Date(now).getHours(),
+    day: dayKey(now),
+  });
+  return { text: line.text, color: TONE_COLOR[line.tone] };
+}
+
+/** Tapping the panda: a short reaction line for 3 s (a new one each tap). */
+function usePat(): { text: string | null; tap: () => void } {
+  const [count, setCount] = useState(0);
+  const [showing, setShowing] = useState(false);
+  useEffect(() => {
+    if (!showing) return;
+    const t = setTimeout(() => setShowing(false), 3000);
+    return () => clearTimeout(t);
+  }, [showing, count]);
+  return {
+    text: showing ? patLine(count) : null,
+    tap: () => {
+      setCount((c) => c + 1);
+      setShowing(true);
+    },
+  };
 }
 
 function yesterdayKey(): string {

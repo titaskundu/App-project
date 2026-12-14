@@ -14,13 +14,15 @@ import { flushGems } from '@/features/gems/api';
 import { GEM_ICON } from '@/features/gems/components/Gem';
 import { BUNDLES } from '@/features/gems/rules';
 import { useGems } from '@/features/gems/store';
+import { Panda, usePanda } from '@/features/panda/components/Panda';
 import { useOwnedIds, useWorn } from '@/features/shop/actions';
-import { itemsOf, type ItemKind, type ShopItem } from '@/features/shop/catalog';
+import { itemsOf, OUTFIT_SLOTS, type OutfitSlot, type ShopItem } from '@/features/shop/catalog';
 import { ItemArt } from '@/features/shop/components/Art';
 import { colors, radius, space } from '@/theme/tokens';
 
-type Tab = ItemKind | 'bundles';
+type Tab = 'panda' | 'banner' | 'frame' | 'theme' | 'bundles';
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'panda', label: 'Panda' },
   { id: 'banner', label: 'Banners' },
   { id: 'frame', label: 'Frames' },
   { id: 'theme', label: 'Themes' },
@@ -28,11 +30,11 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 /**
- * The shop (Phase 5b): banners and frames for the profile, themes for the Toll screen, and
- * Gems → Bamboo bundles. Tapping anything opens /shop-item (preview, price, Buy / Wear).
+ * The shop: panda outfits (Phase 6a), banners and frames for the profile, themes for the Toll
+ * screen, and Gems → Bamboo bundles. Tapping anything opens /shop-item (preview, price, Buy / Wear).
  */
 export default function ShopScreen() {
-  const [tab, setTab] = useState<Tab>('banner');
+  const [tab, setTab] = useState<Tab>('panda');
   const bamboo = useBambooTotal();
   const gems = useGems((s) => s.balance);
   const pendingGems = useGems((s) => s.pending.some((p) => p.kind === 'bamboo' || p.kind === 'item'));
@@ -109,6 +111,8 @@ export default function ShopScreen() {
             Earn Gems: 20 as a welcome gift, and for staying under all your limits 7, 30 and 100 days in a row. Gem packs come later.
           </AppText>
         </View>
+      ) : tab === 'panda' ? (
+        <PandaTab name={name} owned={owned} worn={worn} />
       ) : (
         <View style={styles.grid}>
           {itemsOf(tab).map((item) => (
@@ -124,6 +128,42 @@ export default function ShopScreen() {
         </View>
       )}
     </Screen>
+  );
+}
+
+const SLOT_LABEL: Record<OutfitSlot, string> = { head: 'Hats', face: 'Glasses', neck: 'Neck' };
+
+/** Panda outfits: your panda wearing what you have on, then one row of items per slot. */
+function PandaTab({ name, owned, worn }: { name: string; owned: Set<string>; worn: ReturnType<typeof useWorn> }) {
+  const panda = usePanda();
+  return (
+    <View style={styles.list}>
+      <Card style={styles.pandaCard}>
+        <Panda size={120} look={panda.look} worn={panda.worn} />
+        <AppText variant="caption" color={colors.textMuted} style={styles.flex}>
+          Dress up your panda. Outfits show on Home and on the Toll screen.
+        </AppText>
+      </Card>
+      {OUTFIT_SLOTS.map((slot) => (
+        <View key={slot} style={styles.list}>
+          <AppText variant="micro" uppercase color={colors.textMuted}>
+            {SLOT_LABEL[slot]}
+          </AppText>
+          <View style={styles.grid}>
+            {itemsOf(slot).map((item) => (
+              <ItemTile
+                key={item.id}
+                item={item}
+                name={name}
+                owned={owned.has(item.id)}
+                worn={worn[item.kind] === item.id}
+                onPress={() => router.push({ pathname: '/shop-item', params: { id: item.id } })}
+              />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -192,6 +232,7 @@ const styles = StyleSheet.create({
   tileArt: { height: 76, alignItems: 'center', justifyContent: 'center' },
   pressed: { borderBottomWidth: 2, marginTop: 3 },
   list: { gap: space.sm },
+  pandaCard: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   bundle: {
     flexDirection: 'row',
     alignItems: 'center',

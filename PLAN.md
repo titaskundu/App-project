@@ -327,6 +327,18 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
   4. Run the Facebook tab-label scan less often (e.g. every 4 s); ID lookups for Instagram/YouTube stay at 2 s.
   Measure again afterwards. Blocking behavior must not change; re-run the Phase 1.5 device checks.
 
+**Split (agreed 2026-12-11):** 6a panda → 6b Stats tab → 6c polish (onboarding + permissions, sounds/vibration, empty states, battery pass). Each part ends with a phone test and the user's review. No growth tiers for now (keep "Bamboo fed" as a number); add later.
+
+#### 6a build plan (agreed 2026-12-11; code built 2026-12-11 on branch `phase-6a` ; all Gemini art done (11 poses, 7 blinks, 12 outfits); outfit migration pushed 2026-12-11; phone test passed (breathing, pat squint + line, try-on, Bamboo purchase of the beanie, Home + Toll face badge); 2026-12-14: outfits are now fitted to the panda (ears, chin and hands in front, shadows; scripts/panda/wear.mjs) and checked on the phone with the release build; approved by the user and merged 2026-12-14. 2026-12-11: the user chose animated images over a 3D model: breathing, wiggle, blinks from eyes-closed copies; every pose has its own expression)
+- **Art: AI 3D-style images made by the user in Gemini** (they have Gemini Pro; it's good at keeping one character consistent when given a reference image). I write the prompts in `docs/panda-prompts.md`: a master reference first, then every other image is made from it. Each image: flat chroma-green background (no green objects on the panda), same framing, square.
+- **11 panda images:** proud × 5 styles (sage, brainy, zen, sporty, muscular) + full/sleepy × 5 styles + 1 grumpy (the plan hides the themed look when grumpy, so one image covers all styles). Style costumes stay on the body and props (robe, book, lotus pose, hoodie, tank top), never on the head, face or neck, so outfits never clash.
+- **12 outfit pieces**, each its own AI image: 4 head, 4 face, 4 neck; half Bamboo, half Gems (new `shop_gem_items` rows by migration, ask before pushing). New Shop tab "Panda". Placed on each panda image at a head/face/neck point + scale + angle saved per image (`assets/panda/anchors.json`).
+- **Processing:** a Node script (`scripts/panda/`, pngjs) keys out the green, trims, resizes and writes `assets/panda/*.png`. Raw images go in `assets/panda/raw/` with names from the prompt doc.
+- **Rules (pure, unit-tested `features/panda/look.ts`):** style = Brain share of Brain+Muscle Bamboo fed in the last 30 days (≥80% sage, 60–80 brainy, 40–60 zen, 20–40 sporty, <20 muscular; nothing fed yet → zen). Mood = today: nothing fed → proud; fed 1–2 times → full; 3+ feeds → grumpy (tolls count, since a toll feeds 10). Adjust after the phone test if it feels wrong.
+- **Voice:** cheeky but kind speech lines (`features/panda/lines.ts`) for: limits near/over, toll done, fed a lot, quiet day, morning/night, first open.
+- **Where:** Home hero (full panda + outfits, idle float, tap bounce + light vibration), Toll screen ring badge (**face only**, head/face outfits on), Welcome + setup screens (interests, pick apps: panda reacts to picks). Not on the native blocker popup or as the profile picture.
+- Outfits worn are part of `equipped` (already backed up).
+
 ### After launch (not in v1)
 - **Strict Mode (optional, decided 2026-11-08):** uses Android Device Admin so the app's Force stop and Uninstall buttons are greyed out while it's on. Needs a Google Play policy check first. In v1, Force stop is handled by clearly showing "Blocking is off" on Home and in Settings.
 - **Friends & leaderboard:** compare hours reclaimed with friends. Needs Supabase accounts, friend invites and moderation.
