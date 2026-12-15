@@ -164,6 +164,18 @@ describe('reading a backup', () => {
     });
   });
 
+  it('blocker: reads time won back and drops broken days and averages', () => {
+    const time = {
+      baselines: { 'com.a.b': { since: 5, ms: 1000 }, 'com.a.c': { since: 5, ms: -1 }, nope: { since: 5, ms: 1 }, 'com.a.d': { ms: 1 } },
+      phoneBefore: 9e9,
+      reclaimed: { '2026-12-14': { ms: -60, est: true }, monday: { ms: 1 }, '2026-12-13': { ms: 'x' } },
+    };
+    expect(readBlocker({ targets: {}, time })?.time).toEqual({
+      baselines: { 'com.a.b': { since: 5, ms: 1000 }, 'com.a.c': { since: 5, ms: null } },
+      phoneBefore: null,
+      reclaimed: { '2026-12-14': { ms: -60, est: true } },
+    });
+  });
   it('blocker: keeps real package scopes with sane limits', () => {
     expect(
       readBlocker({

@@ -57,6 +57,11 @@ export const colors = {
   /** Dimmed backdrop behind bottom sheets. */
   scrim: 'rgba(31, 35, 64, 0.45)',
 
+  // Charts (Stats): grey for "before" / "last week", next to the colored "now"
+  chartMuted: '#938FA6',
+  /** Bamboo calendar, light to dark: none, 1–14, 15–29, 30–59, 60+. */
+  heat: ['#F2EEE7', '#CDE9C4', '#9DD48F', '#6BBF59', '#3F8A33'],
+
   // Code card (Coding questions)
   codeBg: '#1F2340',
   codeText: '#E0E7FF',
@@ -73,6 +78,8 @@ export const fonts = {
 } as const;
 
 export const type = {
+  /** The one big number on a screen (Stats, share picture). */
+  hero: { fontFamily: fonts.black, fontSize: 48, lineHeight: 56, letterSpacing: -1 },
   display: { fontFamily: fonts.black, fontSize: 32, lineHeight: 40, letterSpacing: -0.5 },
   title: { fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 32 },
   heading: { fontFamily: fonts.extrabold, fontSize: 20, lineHeight: 28 },

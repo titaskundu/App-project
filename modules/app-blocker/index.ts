@@ -14,6 +14,11 @@ type NativeAppBlocker = {
   getEconomy(): string;
   takeIdle(bamboo: number): void;
   setRemoteRules(json: string): number;
+  hasUsageAccess(): boolean;
+  openUsageAccessSettings(): void;
+  getUsageBucketsAsync(): Promise<string>;
+  getUsageDaysAsync(from: number): Promise<string>;
+  getInstalledAt(): number;
   openApp(pkg: string): boolean;
   goHome(): void;
 };
@@ -43,6 +48,8 @@ export type TodayStats = {
   counts: Record<string, number>;
   /** Apps whose Reels detection looks broken (probably an app update); whole app counts instead. */
   stale: string[];
+  /** How long blocking was switched off today (ms): nothing is counted during that time. */
+  off: number;
 };
 
 /** One finished day, saved by the blocker at midnight (input for the Bamboo midnight bonus). */
@@ -51,6 +58,8 @@ export type DaySummary = {
   usage: Record<string, number>;
   extra: Record<string, number>;
   targets: Targets;
+  /** How long blocking was switched off that day (ms; missing in days saved before Phase 6b). */
+  off?: number;
 };
 
 export type EconomyInputs = {
@@ -59,6 +68,13 @@ export type EconomyInputs = {
   /** The last few finished days, oldest first. */
   days: DaySummary[];
 };
+
+/** App use over one stretch of time Android summed up (a month or a week): pkg → ms. */
+export type UsageBucket = { start: number; end: number; apps: Record<string, number> };
+/** Past months and weeks, oldest first (empty without Usage access). */
+export type UsageBuckets = { months: UsageBucket[]; weeks: UsageBucket[] };
+/** Exact app use per local day ("YYYY-MM-DD" → pkg → ms) and when the log starts (0 = no log). */
+export type UsageDays = { firstEvent: number; days: Record<string, Record<string, number>> };
 
 export const AppBlocker = {
   isAccessibilityEnabled: () => Native.isAccessibilityEnabled(),
@@ -78,6 +94,12 @@ export const AppBlocker = {
   takeIdle: (bamboo: number) => Native.takeIdle(Math.max(0, Math.round(bamboo))),
   /** Applies downloaded Reels/Shorts rules (replace the built-in rule per app); returns how many were accepted. */
   setRemoteRules: (rules: unknown[]) => Native.setRemoteRules(JSON.stringify(rules)),
+  /** "Usage access" in Android's settings: only the Stats tab needs it, never the blocker. */
+  hasUsageAccess: () => Native.hasUsageAccess(),
+  openUsageAccessSettings: () => Native.openUsageAccessSettings(),
+  getUsageBuckets: async (): Promise<UsageBuckets> => JSON.parse(await Native.getUsageBucketsAsync()),
+  getUsageDays: async (from: number): Promise<UsageDays> => JSON.parse(await Native.getUsageDaysAsync(from)),
+  getInstalledAt: () => Native.getInstalledAt(),
   openApp: (pkg: string) => Native.openApp(pkg),
   goHome: () => Native.goHome(),
 };

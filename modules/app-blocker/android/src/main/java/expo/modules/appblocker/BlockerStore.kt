@@ -1,7 +1,9 @@
 package expo.modules.appblocker
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -26,7 +28,11 @@ import java.util.Locale
  *            (not daily; used by the safety net in [isRulesStale])
  * - idle_ms: phone-free time not yet collected as Bamboo (Phase 5a idle farming; not daily)
  * - off_since: when the screen last turned off (wall clock), until it turns on again
- * - days:    summaries of the last finished days (usage, extra, targets), for the midnight bonus
+ * - days:    summaries of the last finished days (usage, extra, targets, off), for the midnight bonus
+ * - off_ms:  how long blocking was switched off today (nothing is counted then, so that time must
+ *            not look like time under the limits)
+ * - blocking_off_since: when blocking was switched off, until it's on again
+ * - alive_at: the last time the watcher was seen running (written about once a minute)
  *
  * Daily numbers reset automatically when the date changes.
  */
@@ -43,6 +49,9 @@ object BlockerStore {
   private const val KEY_IDLE = "idle_ms"
   private const val KEY_DAYS = "days"
   private const val KEY_OFF_SINCE = "off_since"
+  private const val KEY_BLOCKING_OFF_MS = "off_ms"
+  private const val KEY_BLOCKING_OFF_SINCE = "blocking_off_since"
+  private const val KEY_ALIVE_AT = "alive_at"
 
   /** 1 Bamboo per 10 min of phone-free time; the uncollected pile stops at 60 Bamboo. */
   const val IDLE_MS_PER_BAMBOO = 10 * 60_000L
@@ -91,10 +100,71 @@ object BlockerStore {
         .putString(KEY_EXTRA, "{}")
         .putString(KEY_TOLLS, "{}")
         .putString(KEY_COUNTS, "{}")
+        .putLong(KEY_BLOCKING_OFF_MS, 0L)
         .apply()
     }
     return p
   }
+
+  // ---- was blocking switched on? -------------------------------------------
+
+  /** Is our watcher switched on in Android's Accessibility settings? */
+  fun isBlockingOn(ctx: Context): Boolean {
+    val expected = ComponentName(ctx, BlockerService::class.java)
+    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+    return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
+  }
+
+  /** The watcher is running (called about once a minute). */
+  fun noteAlive(ctx: Context, now: Long) {
+    prefs(ctx).edit().putLong(KEY_ALIVE_AT, now).apply()
+  }
+
+  /** The watcher was stopped. */
+  @Synchronized
+  fun blockingStopped(ctx: Context, now: Long) {
+    val p = ensureToday(ctx)
+    if (p.getLong(KEY_BLOCKING_OFF_SINCE, 0L) <= 0L) p.edit().putLong(KEY_BLOCKING_OFF_SINCE, now).apply()
+  }
+
+  /** The watcher started: the time since it stopped counts as off (not while the phone itself was off). */
+  @Synchronized
+  fun blockingStarted(ctx: Context, now: Long, bootedAt: Long) {
+    val p = ensureToday(ctx)
+    val since = p.getLong(KEY_BLOCKING_OFF_SINCE, 0L)
+    val edit = p.edit().remove(KEY_BLOCKING_OFF_SINCE).putLong(KEY_ALIVE_AT, now)
+    if (since > 0L) {
+      val off = (now - maxOf(since, bootedAt, dayStart(today()))).coerceAtLeast(0L)
+      edit.putLong(KEY_BLOCKING_OFF_MS, p.getLong(KEY_BLOCKING_OFF_MS, 0L) + off)
+    }
+    edit.apply()
+  }
+
+  /**
+   * A force stop switches blocking off without telling us. So whenever the app reads its numbers it
+   * checks the setting, and an unnoticed stop counts from the last time the watcher was seen.
+   */
+  @Synchronized
+  private fun checkBlocking(ctx: Context) {
+    val p = prefs(ctx)
+    if (p.getLong(KEY_BLOCKING_OFF_SINCE, 0L) > 0L || isBlockingOn(ctx)) return
+    val seen = p.getLong(KEY_ALIVE_AT, 0L)
+    p.edit().putLong(KEY_BLOCKING_OFF_SINCE, if (seen > 0L) seen else dayStart(today())).apply()
+  }
+
+  /** How long blocking was off on [day], up to [now] (or the end of that day). */
+  private fun offMs(p: SharedPreferences, day: String, now: Long): Long {
+    val saved = p.getLong(KEY_BLOCKING_OFF_MS, 0L)
+    val since = p.getLong(KEY_BLOCKING_OFF_SINCE, 0L)
+    if (since <= 0L) return saved
+    val start = dayStart(day)
+    val end = Calendar.getInstance().apply { timeInMillis = start; add(Calendar.DAY_OF_MONTH, 1) }.timeInMillis
+    return saved + (minOf(now, end) - maxOf(since, start)).coerceAtLeast(0L)
+  }
+
+  /** Local midnight at the start of "yyyy-MM-dd" (ms). */
+  private fun dayStart(day: String): Long =
+    try { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(day)?.time ?: 0L } catch (_: Exception) { 0L }
 
   private fun readDays(p: SharedPreferences): JSONArray =
     try { JSONArray(p.getString(KEY_DAYS, "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
@@ -110,6 +180,7 @@ object BlockerStore {
         .put("usage", readJson(p, KEY_USAGE))
         .put("extra", readJson(p, KEY_EXTRA))
         .put("targets", readJson(p, KEY_TARGETS))
+        .put("off", offMs(p, day, System.currentTimeMillis()))
     )
     val out = JSONArray()
     all.takeLast(DAYS_KEEP).forEach { out.put(it) }
@@ -180,8 +251,9 @@ object BlockerStore {
     p.edit().putLong(KEY_IDLE, left).apply()
   }
 
-  /** { "idleMs": n, "days": [{ "day", "usage", "extra", "targets" }, ...] } */
+  /** { "idleMs": n, "days": [{ "day", "usage", "extra", "targets", "off" }, ...] } */
   fun economyJson(ctx: Context): String {
+    checkBlocking(ctx)
     val p = ensureToday(ctx)
     return JSONObject().put("idleMs", p.getLong(KEY_IDLE, 0L)).put("days", readDays(p)).toString()
   }
@@ -312,9 +384,10 @@ object BlockerStore {
 
   /**
    * { "day", "usage": {scope: ms}, "extra": {scope: ms}, "tolls": {scope: n},
-   *   "counts": {scope: n}, "stale": [pkg, ...] }
+   *   "counts": {scope: n}, "stale": [pkg, ...], "off": ms }
    */
   fun todayJson(ctx: Context): String {
+    checkBlocking(ctx)
     val p = ensureToday(ctx)
     val stale = JSONArray()
     val health = readJson(p, KEY_HEALTH)
@@ -326,6 +399,7 @@ object BlockerStore {
       .put("tolls", readJson(p, KEY_TOLLS))
       .put("counts", readJson(p, KEY_COUNTS))
       .put("stale", stale)
+      .put("off", offMs(p, today(), System.currentTimeMillis()))
       .toString()
   }
 }

@@ -8,6 +8,8 @@ import type { EconomyData } from '@/features/economy/store';
 import { MILESTONES } from '@/features/gems/rules';
 import { itemById, type Equipped, type ItemKind } from '@/features/shop/catalog';
 import type { Calibration, Exercise } from '@/features/muscle/types';
+import type { TimeBackup } from '@/features/stats/store';
+import type { Baseline, Reclaimed } from '@/features/stats/time';
 
 /**
  * Backup snapshots of the phone's stores (pure, unit-tested). They're uploaded to
@@ -37,7 +39,11 @@ export type MuscleSnapshot = {
 };
 
 /** scope ("pkg" or "pkg:short") → daily limit in minutes. */
-export type BlockerSnapshot = { targets: Record<string, number> };
+export type BlockerSnapshot = {
+  targets: Record<string, number>;
+  /** "Before limits" averages and time won back per day (Phase 6b; missing in older backups). */
+  time?: TimeBackup;
+};
 
 export type Backup = {
   brain?: BrainSnapshot;
@@ -68,8 +74,8 @@ export function muscleSnapshot(s: MuscleSnapshot): MuscleSnapshot {
   return { calibration: s.calibration, checked: s.checked, lastExercise: s.lastExercise, totals: s.totals };
 }
 
-export function blockerSnapshot(targets: Record<string, number>): BlockerSnapshot {
-  return { targets };
+export function blockerSnapshot(targets: Record<string, number>, time: TimeBackup): BlockerSnapshot {
+  return { targets, time: { baselines: time.baselines, phoneBefore: time.phoneBefore, reclaimed: time.reclaimed } };
 }
 
 export function economySnapshot(s: EconomyData): EconomyData {
@@ -153,10 +159,26 @@ export function readBlocker(data: unknown): BlockerSnapshot | null {
   const targets: Record<string, number> = {};
   for (const [scope, v] of Object.entries(data.targets))
     if (SCOPE_RE.test(scope) && isNum(v) && v > 0 && v <= 24 * 60) targets[scope] = Math.round(v);
-  return { targets };
+  const time = readTime(data.time);
+  return time ? { targets, time } : { targets };
 }
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+
+function readTime(data: unknown): TimeBackup | null {
+  if (!isObj(data)) return null;
+  const perDay = (v: unknown): v is number => isNum(v) && v >= 0 && v <= DAY_MS;
+  const baselines: Record<string, Baseline> = {};
+  if (isObj(data.baselines))
+    for (const [pkg, b] of Object.entries(data.baselines))
+      if (SCOPE_RE.test(pkg) && isObj(b) && isNum(b.since) && b.since > 0) baselines[pkg] = { since: b.since, ms: perDay(b.ms) ? b.ms : null };
+  const reclaimed: Record<string, Reclaimed> = {};
+  if (isObj(data.reclaimed))
+    for (const [day, r] of Object.entries(data.reclaimed))
+      if (DAY_RE.test(day) && isObj(r) && isNum(r.ms) && Math.abs(r.ms) <= 10 * DAY_MS) reclaimed[day] = { ms: Math.round(r.ms), est: r.est === true };
+  return { baselines, phoneBefore: perDay(data.phoneBefore) ? data.phoneBefore : null, reclaimed };
+}
 const MAX_BAMBOO = 1_000_000;
 
 function readWallet(data: unknown): Wallet | null {

@@ -18,6 +18,7 @@ import { useAuthGate } from '@/features/account/useAuthGate';
 import { initEconomy, oldBankedMinutes } from '@/features/economy/actions';
 import { startGems } from '@/features/gems/api';
 import { startContentRefresh } from '@/features/questions/download';
+import { startStats } from '@/features/stats/fill';
 import { startSync } from '@/features/sync/sync';
 import { colors } from '@/theme/tokens';
 
@@ -31,6 +32,8 @@ startContentRefresh();
 initEconomy(oldBankedMinutes());
 // Gems: welcome gift, queued requests and the balance, on sign-in and each time the app opens.
 startGems();
+// Stats: add the account's history once (older answers, exercise sets, earned Bamboo).
+startStats();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -87,6 +90,7 @@ export default function RootLayout() {
           <Stack.Screen name="interests" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="blocked-apps" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="profile" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="share-week" options={{ animation: 'slide_from_right' }} />
           {/* Shop item sheet: see-through, so it slides up over the Shop and its tab bar. */}
           <Stack.Screen name="shop-item" options={{ presentation: 'transparentModal', animation: 'fade' }} />
         </Stack.Protected>

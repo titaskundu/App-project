@@ -10,6 +10,8 @@ import { useBrain } from '@/features/brain/store';
 import type { AnswerRecord } from '@/features/brain/types';
 import { useEconomy } from '@/features/economy/store';
 import { useMuscle } from '@/features/muscle/store';
+import { addRows } from '@/features/stats/db';
+import { useStats } from '@/features/stats/store';
 
 import {
   answerRow,
@@ -19,6 +21,7 @@ import {
   reportRow,
   tollEventRow,
   type BambooEventInput,
+  type OutboxItem,
   type TollEventInput,
 } from './outbox';
 import * as outbox from './outboxDb';
@@ -76,10 +79,17 @@ function refreshPending() {
 
 // ---- queueing (called from tolls and answers) -------------------------------------------------
 
+/** Queues a row for upload and gives the Stats tab its own copy. */
+function enqueue(item: OutboxItem): void {
+  outbox.enqueue(item);
+  addRows(item.table, [item.payload]);
+  useStats.getState().bump();
+}
+
 export function recordTollEvent(e: TollEventInput): void {
   const now = Date.now();
   const id = randomUUID();
-  outbox.enqueue({ id, table: 'toll_events', payload: tollEventRow(e, id, now), createdAt: now });
+  enqueue({ id, table: 'toll_events', payload: tollEventRow(e, id, now), createdAt: now });
   refreshPending();
   void flush();
 }
@@ -87,7 +97,7 @@ export function recordTollEvent(e: TollEventInput): void {
 export function queueAnswer(a: AnswerRecord, mode: SessionMode): void {
   const now = Date.now();
   const id = randomUUID();
-  outbox.enqueue({ id, table: 'answers', payload: answerRow(a, mode, id, now), createdAt: now });
+  enqueue({ id, table: 'answers', payload: answerRow(a, mode, id, now), createdAt: now });
   refreshPending();
   // Answers upload with the toll result (or on the next foreground), not one by one.
 }
@@ -95,7 +105,7 @@ export function queueAnswer(a: AnswerRecord, mode: SessionMode): void {
 export function queueBambooEvent(e: BambooEventInput): void {
   const now = Date.now();
   const id = randomUUID();
-  outbox.enqueue({ id, table: 'bamboo_events', payload: bambooEventRow(e, id, now), createdAt: now });
+  enqueue({ id, table: 'bamboo_events', payload: bambooEventRow(e, id, now), createdAt: now });
   refreshPending();
   // Feeding usually opens the fed app right away, and Android pauses JS timers in the background,
   // so the delayed snapshot flush wouldn't run until the next foreground: upload a feed now (the
@@ -106,7 +116,7 @@ export function queueBambooEvent(e: BambooEventInput): void {
 export function queueReport(questionId: string, reason: 'wrong' | 'unclear' | 'offensive'): void {
   const now = Date.now();
   const id = randomUUID();
-  outbox.enqueue({ id, table: 'question_reports', payload: reportRow(questionId, reason, id, now), createdAt: now });
+  enqueue({ id, table: 'question_reports', payload: reportRow(questionId, reason, id, now), createdAt: now });
   refreshPending();
   void flush();
 }
@@ -187,7 +197,7 @@ function snapshotOf(key: StateKey): unknown {
   if (key === 'economy') return economySnapshot(useEconomy.getState());
   // Read limits from the native store (the source of truth), not the JS mirror, which is empty
   // until the blocker screen first loads them: an empty mirror must never overwrite a backup.
-  return blockerSnapshot(AppBlocker.getTargets());
+  return blockerSnapshot(AppBlocker.getTargets(), useStats.getState());
 }
 
 function markDirty(key: StateKey) {
@@ -252,6 +262,9 @@ export function startSync(): void {
   useEconomy.subscribe(() => markDirty('economy'));
   useBlocker.subscribe((s, prev) => {
     if (s.targets !== prev.targets) markDirty('blocker');
+  });
+  useStats.subscribe((s, prev) => {
+    if (s.baselines !== prev.baselines || s.reclaimed !== prev.reclaimed) markDirty('blocker');
   });
   ALL_KEYS.forEach((k) => dirty.add(k));
 }

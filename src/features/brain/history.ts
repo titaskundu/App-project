@@ -5,8 +5,7 @@ import { queueAnswer } from '@/features/sync/sync';
 import type { AnswerRecord } from './types';
 
 /**
- * Every answer is kept in a small on-device SQLite table. Phase 6 builds the Stats screen
- * (skill radar, heatmap) from it. Each answer is also queued for upload to the user's account
+ * Every answer is kept in a small on-device SQLite table. Each answer is also queued for upload to the user's account
  * (features/sync), which feeds the Phase 4b difficulty model.
  */
 let db: SQLite.SQLiteDatabase | null = null;
@@ -43,6 +42,30 @@ export function saveAnswer(a: AnswerRecord, mode: SessionMode): void {
     // History is nice to have; never let it break a toll.
   }
   queueAnswer(a, mode);
+}
+
+type SavedAnswer = {
+  id: number;
+  ts: number;
+  mode: string;
+  area: string;
+  subskill: string;
+  difficulty: number;
+  correct: number;
+  ms: number;
+  fast: number;
+};
+
+/** Answers given before `ts` (ms): Stats adds the ones from before uploads existed. */
+export function answersBefore(ts: number): SavedAnswer[] {
+  try {
+    return open().getAllSync<SavedAnswer>(
+      'SELECT id, ts, mode, area, subskill, difficulty, correct, ms, fast FROM answers WHERE ts < ? ORDER BY ts',
+      [ts]
+    );
+  } catch {
+    return [];
+  }
 }
 
 /** Deletes the on-phone answer history ("Delete my data"). */

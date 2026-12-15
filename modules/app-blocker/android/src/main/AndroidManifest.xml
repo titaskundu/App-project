@@ -1,4 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Lets the Stats tab read Android's app-usage history. Off until the user turns on "Usage access"
+         in Android's settings (listing it here only makes the app appear in that list). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Lets us list launchable apps (for the "pick apps to block" screen) without QUERY_ALL_PACKAGES. -->
     <queries>

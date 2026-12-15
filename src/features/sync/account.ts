@@ -7,6 +7,7 @@ import { useBlocker } from '@/features/blocker/store';
 import { useBrain } from '@/features/brain/store';
 import { useEconomy } from '@/features/economy/store';
 import { useMuscle } from '@/features/muscle/store';
+import { useStats } from '@/features/stats/store';
 
 import { hasProgress, readBackup, type Backup } from './snapshot';
 import { supabase } from './supabase';
@@ -36,6 +37,7 @@ export async function applyBackup(b: Backup): Promise<void> {
   if (b.brain) useBrain.getState().restore(b.brain);
   if (b.muscle) useMuscle.getState().restore(b.muscle);
   if (b.economy) useEconomy.getState().restore(b.economy);
+  if (b.blocker?.time) useStats.getState().restore(b.blocker.time);
   if (b.blocker) {
     const installed = new Set((await AppBlocker.getInstalledApps()).map((a) => a.packageName));
     const targets = Object.fromEntries(

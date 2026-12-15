@@ -24,6 +24,9 @@ import { GEM_ICON } from '@/features/gems/components/Gem';
 import { currentStreak, nextMilestone } from '@/features/gems/rules';
 import { useGems } from '@/features/gems/store';
 import { useAccount } from '@/features/account/store';
+import { RecapCard } from '@/features/stats/components/RecapCard';
+import { formatHm } from '@/features/stats/days';
+import { useRefreshStats, useWeekReclaimed } from '@/features/stats/useStatsData';
 import { TappablePanda, usePanda } from '@/features/panda/components/Panda';
 import { pandaLine, patLine, type LineTone } from '@/features/panda/lines';
 import { useWorn } from '@/features/shop/actions';
@@ -34,11 +37,13 @@ import { colors, radius, space } from '@/theme/tokens';
 /**
  * Home hub: a slim stats bar, the companion hero (the red panda: look from feeding, outfits, a line), then
  * Gem cards (welcome gift, streak), Bamboo cards (idle pile, midnight bonus), "Today's apps" and
- * practice. The top bar has your framed avatar (opens Profile), Bamboo and Gems. Hours Reclaimed is a
- * placeholder until Phase 6.
+ * practice. The top bar has your framed avatar (opens Profile), the time won back this week (opens
+ * Stats), Bamboo and Gems. Early in the week a card sums up the last one.
  */
 export default function HomeScreen() {
   useLiveBlocker();
+  useRefreshStats();
+  const won = useWeekReclaimed();
   const hasTopics = useBrain((s) => s.areas.length > 0);
   const bamboo = useBambooTotal();
   const panda = usePanda();
@@ -66,7 +71,13 @@ export default function HomeScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Your profile" hitSlop={8} onPress={() => router.push('/profile')}>
           <FramedAvatar name={name || 'You'} size={40} frame={frame} />
         </Pressable>
-        <Stat icon="time" value="0h 0m" label="Hours reclaimed" color={colors.primary} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Opens your stats"
+          hitSlop={8}
+          onPress={() => router.navigate({ pathname: '/stats', params: { tab: 'time' } })}>
+          <Stat icon="time" value={won.days > 0 ? formatHm(won.ms) : '–'} label="Time won back this week" color={colors.primary} />
+        </Pressable>
         <Stat icon={BAMBOO_ICON} value={String(bamboo)} label="Bamboo" color={colors.bamboo} />
         <Stat icon={GEM_ICON} value={gems === null ? '–' : String(gems)} label="Gems" color={colors.gem} />
       </View>
@@ -78,6 +89,7 @@ export default function HomeScreen() {
         mascot={<TappablePanda size={MASCOT_SIZE} look={panda.look} worn={panda.worn} onPress={pat.tap} />}
       />
 
+      <RecapCard />
       {welcome && (
         <Card tint={colors.gemSoft} style={styles.bambooCard}>
           <Ionicons name="gift" size={24} color={colors.gemDark} />

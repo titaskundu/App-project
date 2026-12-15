@@ -1,6 +1,5 @@
 package expo.modules.appblocker
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -27,14 +26,7 @@ class AppBlockerModule : Module() {
     Name("AppBlocker")
 
     /** Is our watcher switched on in Android's Accessibility settings? */
-    Function("isAccessibilityEnabled") {
-      val expected = ComponentName(context, BlockerService::class.java)
-      val enabled = Settings.Secure.getString(
-        context.contentResolver,
-        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-      ) ?: ""
-      enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
-    }
+    Function("isAccessibilityEnabled") { BlockerStore.isBlockingOn(context) }
 
     Function("openAccessibilitySettings") {
       context.startActivity(
@@ -122,6 +114,31 @@ class AppBlockerModule : Module() {
      * rules were accepted.
      */
     Function("setRemoteRules") { json: String -> ShortFormRules.setRemote(context, json) }
+
+    // ---- Usage history for the Stats tab (Phase 6b, see UsageHistory.kt) ----
+
+    /** Has the user allowed "Usage access" for us in Android's settings? */
+    Function("hasUsageAccess") { UsageHistory.hasAccess(context) }
+
+    /** Opens Android's "Usage access" page (our own entry where the phone supports that). */
+    Function("openUsageAccessSettings") {
+      val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + context.packageName))
+      val list = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+      try {
+        context.startActivity(own.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } catch (e: Exception) {
+        context.startActivity(list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+    }
+
+    /** Totals per app for past months and weeks (empty without Usage access). */
+    AsyncFunction("getUsageBucketsAsync") { UsageHistory.bucketsJson(context) }
+
+    /** Exact time per app per day since `from` (ms; Android keeps about ten days). */
+    AsyncFunction("getUsageDaysAsync") { from: Double -> UsageHistory.daysJson(context, from.toLong()) }
+
+    /** When this app was first installed (ms): limits can't be older than that. */
+    Function("getInstalledAt") { UsageHistory.installedAt(context).toDouble() }
 
     /** Opens another app (used after a toll to go back to the app that was blocked). */
     Function("openApp") { pkg: String ->

@@ -126,18 +126,21 @@ export type DayLike = {
   usage: Record<string, number>;
   extra: Record<string, number>;
   targets: Record<string, number>;
+  /** How long blocking was switched off that day (ms). */
+  off?: number;
 };
 
 /**
  * Midnight bonus for one finished day: unused minutes under every limit (a limit that got extra
- * time that day counts 0), 1 Bamboo per 5 minutes, at most 30.
+ * time that day counts 0), 1 Bamboo per 5 minutes, at most 30. Nothing is counted while blocking
+ * is switched off, so that time is treated as used, not as unused.
  */
 export function midnightBonus(d: DayLike): { unusedMinutes: number; bamboo: number } {
   let unusedMs = 0;
   for (const [scope, minutes] of Object.entries(d.targets ?? {})) {
     if (!(minutes > 0)) continue;
     if ((d.extra?.[scope] ?? 0) > 0) continue;
-    unusedMs += Math.max(0, minutes * 60_000 - (d.usage?.[scope] ?? 0));
+    unusedMs += Math.max(0, minutes * 60_000 - (d.usage?.[scope] ?? 0) - (d.off ?? 0));
   }
   const unusedMinutes = Math.floor(unusedMs / 60_000);
   return { unusedMinutes, bamboo: Math.min(MIDNIGHT_MAX, Math.floor(unusedMinutes / MIDNIGHT_MINUTES_PER_BAMBOO)) };

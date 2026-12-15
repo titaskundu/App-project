@@ -339,6 +339,33 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 - **Where:** Home hero (full panda + outfits, idle float, tap bounce + light vibration), Toll screen ring badge (**face only**, head/face outfits on), Welcome + setup screens (interests, pick apps: panda reacts to picks). Not on the native blocker popup or as the profile picture.
 - Outfits worn are part of `equipped` (already backed up).
 
+#### 6b build plan: Stats tab (approved 2026-12-14; built on branch `phase-6b`; phone test 2026-12-15 with Usage access on (real before/after graphs, whole phone, share sheet, Home recap card); also fixed the 5a bug where a day with blocking off counted as perfect for the midnight bonus and streak; approved by the user and merged 2026-12-15. The Muscle tab keeps a "Show sample numbers" button (in-memory, `sample.ts`) by the user's choice)
+**User's choices:** reclaimed time is measured against old usage; three tabs (Time, Brain, Muscle); the heatmap shows Bamboo earned per day; all four extras (Monday recap, time translator, panda coach line, share picture). Added 2026-12-14: web graphs for both Brain and Muscle to compare practice categories, and graphs that compare screen times.
+
+**Step 1: data (nothing visible yet)**
+- **First, test on the phone how far back Android's app-usage history goes** (its docs don't say). This decides how good the "before" number is for someone who already has limits.
+- **Usage access:** `modules/app-blocker` gets `hasUsageAccess`, `openUsageAccessSettings` and `getUsageHistory(pkgs)` (Kotlin, `UsageStatsManager`). Asked for with a short explanation on the Time tab, never forced. The blocker doesn't depend on it.
+- **Old usage (baseline):** per app, the average minutes per day before its first limit, saved once and never changed by later limit changes. An app limited later gets its own baseline then.
+- **Reclaimed per day** = baseline − today's use, added up over the limited apps. Days above the old average subtract; a week's total never shows below 0. Both sides count the whole app (Android can't tell Reels apart). Without Usage access or enough history, it falls back to unused minutes under the limit and is labeled "estimate".
+- **History on the phone:** new `stats.db` (features/stats): exercise sets with dates, Bamboo earned per day and source, usage per app per day (saved daily, so 30-day graphs keep working when Android drops old data). Filled once from the account (`toll_events`, `bamboo_events`, `answers`), by id so nothing counts twice. That also restores Stats on a new phone.
+- **Privacy:** minutes per app per day stay on the phone. The backup only gets the baselines and one reclaimed total per day. No database migration.
+
+**Step 2: Stats tab** (`(tabs)/stats.tsx`, charts drawn with react-native-svg)
+- **Time:** reclaimed this week (big number + translator line), then the **screen-time graphs**: (1) this week against last week, day by day, with the old average as a dashed line; (2) apps compared, one pair of bars per app (before limits / now); (3) a 30-day trend line. A switch picks "Limited apps" or "Whole phone" (total + the 5 most used apps). Without Usage access only the limited apps show, from the blocker's own counts. Below: the 30-day Bamboo heatmap. Tap a day for its split: Brain, Muscle, screen-off, midnight bonus. Shades: 0, 1–14, 15–29, 30–59, 60+. Only earned Bamboo counts, not spending.
+- **Brain web graph:** one corner per picked area (its subskills when fewer than 3 are picked). Switch: **Level** (skill rating) or **Practice** (questions answered, the most practiced area = full). Solid shape = last 30 days, dashed = the 30 days before. Tap a corner for that area's subskills. Below: accuracy and speed over 30 days, questions per week.
+- **Muscle web graph:** same component, one corner per exercise (squats, jumping jacks, arm raises: a triangle that grows when exercises are added). Switch: **Form** (share of full-form reps) or **Practice** (reps, scaled to each exercise's toll size so 10 jacks count like 5 squats). Same solid/dashed comparison. Below: overall form score, reps per week, totals per exercise.
+- **Panda coach line** on each tab, one per day, from rules (no AI): e.g. the weakest subskill with at least 10 answers + "Practice" button.
+- Every chart has a friendly empty state and a text version for screen readers.
+
+**Step 3: Home and sharing**
+- Home's clock shows this week's reclaimed time (replaces the fixed 0h 0m) and opens the Time tab.
+- **Monday recap card:** last week's reclaimed time, best topic, total reps; can be dismissed.
+- **Share picture:** a card with the dressed-up panda and the week's numbers (no app names, no username), made on the phone and sent only through Android's share menu. New packages: `react-native-view-shot`, `expo-sharing` (need a new app build).
+
+**Tests:** pure and unit-tested: baseline, reclaimed, day and week grouping (daylight saving, midnight), heatmap shades, web graph points (both modes), week-against-week grouping, coach rules, recap. Then a phone test (with and without Usage access, offline, backup restore), finishing with the release build installed.
+**Not in 6b:** friends, AI coach tips, notifications, anything sold for Gems.
+**Done when:** Home and Stats show real numbers from the user's own phone, and everything except the one-time history fill works offline.
+
 ### After launch (not in v1)
 - **Strict Mode (optional, decided 2026-11-08):** uses Android Device Admin so the app's Force stop and Uninstall buttons are greyed out while it's on. Needs a Google Play policy check first. In v1, Force stop is handled by clearly showing "Blocking is off" on Home and in Settings.
 - **Friends & leaderboard:** compare hours reclaimed with friends. Needs Supabase accounts, friend invites and moderation.

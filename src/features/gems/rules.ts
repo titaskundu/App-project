@@ -23,17 +23,20 @@ export const MILESTONES = [
 export type MilestoneDays = (typeof MILESTONES)[number]['days'];
 
 /** The minimal day summary the streak needs (the blocker's `days`, see economy/rules DayLike). */
-export type StreakDay = { day: string; extra: Record<string, number>; targets: Record<string, number> };
+export type StreakDay = { day: string; extra: Record<string, number>; targets: Record<string, number>; off?: number };
+
+/** Blocking may be off this long in a day (a restart, an app update) without costing the streak. */
+export const STREAK_OFF_MAX_MS = 15 * 60_000;
 
 /** Days in a row under every limit; `lastDay` = the newest finished day already counted. */
 export type Streak = { count: number; lastDay: string | null };
 export const NO_STREAK: Streak = { count: 0, lastDay: null };
 
-/** A finished day keeps the streak if the user had limits and none of them got extra time. */
+/** A finished day keeps the streak if the user had limits, blocking was on, and no limit got extra time. */
 export function dayKeepsStreak(d: StreakDay): boolean {
   const hasLimits = Object.values(d.targets ?? {}).some((m) => m > 0);
   const gotExtra = Object.values(d.extra ?? {}).some((ms) => ms > 0);
-  return hasLimits && !gotExtra;
+  return hasLimits && !gotExtra && (d.off ?? 0) <= STREAK_OFF_MAX_MS;
 }
 
 /** "2026-12-09" → "2026-12-10" (calendar days, no time zones involved). */

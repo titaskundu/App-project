@@ -26,6 +26,9 @@ describe('streak days', () => {
     expect(dayKeepsStreak(good('2026-12-01'))).toBe(true);
     expect(dayKeepsStreak(extra('2026-12-01'))).toBe(false);
     expect(dayKeepsStreak({ day: '2026-12-01', extra: {}, targets: {} })).toBe(false);
+    // Blocking switched off for a while is fine, for longer it isn't.
+    expect(dayKeepsStreak({ ...good('2026-12-01'), off: 15 * 60_000 })).toBe(true);
+    expect(dayKeepsStreak({ ...good('2026-12-01'), off: 60 * 60_000 })).toBe(false);
     // Extra time on an app that no longer has a limit still counts as extra time.
     expect(dayKeepsStreak({ day: '2026-12-01', extra: { 'com.x.y': 1 }, targets: { 'com.a.b': 10 } })).toBe(false);
   });

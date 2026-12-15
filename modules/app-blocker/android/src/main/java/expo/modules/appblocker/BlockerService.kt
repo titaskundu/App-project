@@ -52,6 +52,7 @@ class BlockerService : AccessibilityService() {
 
   private var currentPkg: String? = null
   private var lastTick = 0L
+  private var lastAlive = 0L
   private var lastShown = 0L
   private var breakPkg: String? = null
   private var breakAt = 0L
@@ -147,6 +148,8 @@ class BlockerService : AccessibilityService() {
       // Started while the screen was off (e.g. after an update): start a stretch now. Started
       // with it on: credit a stretch saved before the service stopped (phone switched off).
       val now = System.currentTimeMillis()
+      BlockerStore.blockingStarted(this, now, now - SystemClock.elapsedRealtime())
+      lastAlive = lastTick
       if (isScreenOn()) creditScreenOff(now) else BlockerStore.screenOff(this, now)
       syncForegroundApp()
       bg.removeCallbacks(ticker)
@@ -394,6 +397,10 @@ class BlockerService : AccessibilityService() {
     val now = SystemClock.elapsedRealtime()
     val ms = now - lastTick
     lastTick = now
+    if (now - lastAlive >= ALIVE_EVERY_MS) {
+      lastAlive = now
+      BlockerStore.noteAlive(this, System.currentTimeMillis())
+    }
     if (!isScreenOn()) return
 
     val pkg = currentPkg
@@ -530,6 +537,8 @@ class BlockerService : AccessibilityService() {
       worker.quitSafely()
     }
     if (::overlay.isInitialized) overlay.hide()
+    // Only when the user switched us off; the phone shutting down or an app update isn't "off".
+    if (running && !BlockerStore.isBlockingOn(this)) BlockerStore.blockingStopped(this, System.currentTimeMillis())
     running = false
     super.onDestroy()
   }
@@ -538,6 +547,8 @@ class BlockerService : AccessibilityService() {
     /** Must match "scheme" in app.json. */
     const val DEEP_LINK_SCHEME = "mindmusclesync"
     const val TICK_MS = 2_000L
+    /** How often "still running" is written down (see BlockerStore.noteAlive). */
+    const val ALIVE_EVERY_MS = 60_000L
     const val RESHOW_GAP_MS = 800L
     const val BREAK_COOLDOWN_MS = 1_500L
     const val SWIPE_GAP_MS = 700L

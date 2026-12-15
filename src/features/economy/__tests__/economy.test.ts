@@ -94,6 +94,11 @@ describe('midnight bonus', () => {
     expect(midnightBonus({ day: 'x', targets: {}, usage: {}, extra: {} }).bamboo).toBe(0);
   });
 
+  it('time with blocking switched off is not "unused"', () => {
+    expect(midnightBonus({ ...day({}), off: 24 * 60 * 60_000 })).toEqual({ unusedMinutes: 0, bamboo: 0 });
+    expect(midnightBonus({ ...day({}), off: 10 * 60_000 })).toEqual({ unusedMinutes: 70, bamboo: 14 });
+  });
+
   it('claims each finished day once, never today', () => {
     const days = [{ day: '2026-12-07' }, { day: '2026-12-05' }, { day: '2026-12-08' }].map((d) => ({ ...d, targets: {}, usage: {}, extra: {} }));
     expect(unclaimedDays(days, ['2026-12-05'], '2026-12-08').map((d) => d.day)).toEqual(['2026-12-07']);
