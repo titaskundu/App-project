@@ -12,9 +12,10 @@ import { boundsOf, circle, outline, outlinedStroke, path, unionBox, type Box, ty
 
 /**
  * Eye shapes an animation can switch to. Index = the pose's `eyes` channel; 0 = the mood's own
- * eyes (`MOOD_FACE`), 4 = wide open whatever the mood (waking up with a start).
+ * eyes (`MOOD_FACE`), 4 = wide open whatever the mood (waking up with a start), 5 = none here: the
+ * star eyes are drawn instead (`effects.ts`).
  */
-export const EYE_SHAPES = ['open', 'happy', 'closed', 'squeeze', 'wide'] as const;
+export const EYE_SHAPES = ['open', 'happy', 'closed', 'squeeze', 'wide', 'star'] as const;
 export type EyeShape = (typeof EYE_SHAPES)[number] | 'sleepy' | 'grumpy';
 /** Mouth shapes an animation can switch to. Index = the pose's `mouth` channel (0 = the mood's own). */
 export const MOUTH_SHAPES = ['smile', 'grin', 'o', 'talk', 'closed', 'yawn', 'puff', 'pout'] as const;
@@ -128,6 +129,8 @@ export function eyeShapes(eyes: EyeShape = 'open'): Shape[] {
       return EYE_X.map((x) => arcLine(`M${x - 21},206 Q${x},226 ${x + 21},206`));
     case 'squeeze': // > <
       return [arcLine('M194,196 L222,210 L194,224'), arcLine('M318,196 L290,210 L318,224')];
+    case 'star': // drawn by `starEyesPath`, so they can spin and grow
+      return [];
     case 'sleepy': // heavy, content lids: only the bottom of each eye shows; a soft blush
       return [
         ...EYE_X.map((x) => path(ellipsePath(x < 256 ? x - 18 : x + 18, 248, 15, 8), { fill: C.tongue, opacity: 0.4 })),

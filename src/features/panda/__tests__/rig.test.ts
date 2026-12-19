@@ -1,21 +1,30 @@
 import { describe, expect, it } from "@jest/globals";
 
 import {
+  CHEER,
   CLIPS,
   fidgetsFor,
   forStyle,
   MEDITATE,
   MOOD_BASE,
+  MOOD_CHANGE,
   MOOD_MOTION,
   PAT,
   poseBase,
   SCRATCH,
+  STAR_EYES,
   STYLE_BASE,
   talkClip,
   WAVE,
 } from "../motion/clips";
 import { STYLES } from "../rig/costume";
 import { pandaColors } from "../../../theme/tokens";
+import {
+  SPARKLE_BOX,
+  sparklePath,
+  STAR_EYES_BOX,
+  starEyesPath,
+} from "../rig/effects";
 import { OUTFITS } from "../../shop/catalog";
 import { OUTFIT_IDS, outfitShapes, outfitSlot } from "../rig/outfits";
 import { STYLES as LOOK_STYLES, type PandaMood } from "../look";
@@ -25,6 +34,9 @@ import {
   sampleTrack,
   samplePose,
   cannotSnap,
+  FADE_MS,
+  layerWeight,
+  mixBase,
   type Clip,
 } from "../motion/sample";
 import { ellipsePath, mirrorX, rotatePath } from "../rig/geometry";
@@ -438,4 +450,123 @@ describe("step 4: outfits", () => {
         }
     },
   );
+});
+
+describe("step 5: celebrations and mood changes", () => {
+  const MOODS: PandaMood[] = ["proud", "full", "grumpy"];
+  const inside = (v: number, [lo, hi]: readonly [number, number]) =>
+    v >= lo - 1e-9 && v <= hi + 1e-9;
+
+  it.each(LOOK_STYLES)(
+    "%s: every celebration and mood change stays inside the drawing boxes",
+    (style) => {
+      const cases: [Clip, PandaMood, PandaMood, number][] = [
+        [CHEER, "proud", "proud", 0],
+        [CHEER, "full", "full", 0],
+        [STAR_EYES, "proud", "proud", 0],
+        [STAR_EYES, "full", "full", 0],
+      ];
+      for (const from of MOODS)
+        for (const to of MOODS)
+          if (from !== to)
+            cases.push([
+              MOOD_CHANGE[to].clip,
+              from,
+              to,
+              MOOD_CHANGE[to].swapAt,
+            ]);
+      for (const [clip, from, to, swapAt] of cases) {
+        const c = compile(forStyle(clip, style));
+        for (let t = 0; t <= clip.ms; t += 10) {
+          const base = poseBase(t < swapAt ? from : to, style);
+          const p = samplePose([{ clip: c, start: 0 }], t, base);
+          expect(
+            inside(p.tailA, TAIL_RANGE.a) &&
+              inside(p.tailB, TAIL_RANGE.b) &&
+              inside(p.tailC, TAIL_RANGE.c),
+          ).toBe(true);
+          for (const [sh, el] of [
+            [p.armLsh, p.armLel],
+            [p.armRsh, p.armRel],
+          ])
+            expect(inside(sh, ARM_RANGE.sh) && inside(el, ARM_RANGE.el)).toBe(
+              true,
+            );
+        }
+      }
+    },
+  );
+
+  it("the stars and sparkles stay inside their drawing boxes", () => {
+    const fits = (d: string, [x0, y0, x1, y1]: readonly number[]) => {
+      const n = numbers(d);
+      for (let i = 0; i + 1 < n.length; i += 2) {
+        expect(inside(n[i], [x0 + 2, x1 - 2])).toBe(true);
+        expect(inside(n[i + 1], [y0 + 2, y1 - 2])).toBe(true);
+      }
+    };
+    for (let i = 1; i < 100; i++) {
+      const d = sparklePath(i / 100);
+      if (d !== "M0,0") fits(d, SPARKLE_BOX);
+      fits(starEyesPath((i / 100) * 1.3, i * 4), STAR_EYES_BOX);
+    }
+    expect(sparklePath(0)).toBe("M0,0");
+    expect(sparklePath(1)).toBe("M0,0");
+    expect(starEyesPath(0, 0)).toBe("M0,0");
+  });
+
+  it("gold stars only show together with the star eye shape", () => {
+    const c = compile(STAR_EYES);
+    const star = EYE_SHAPES.indexOf("star");
+    for (let t = 0; t <= STAR_EYES.ms; t += 10) {
+      const p = samplePose([{ clip: c, start: 0 }], t);
+      if (p.eyes === star) expect(p.star).toBeGreaterThan(0);
+    }
+  });
+
+  it("the jump leaves the ground and lands again", () => {
+    const c = compile(CHEER);
+    const y = (t: number) => samplePose([{ clip: c, start: 0 }], t).rootY;
+    expect(y(540)).toBeLessThan(-50);
+    expect(y(900)).toBeCloseTo(0);
+  });
+
+  it("each mood change swaps the drawing while the eyes are shut", () => {
+    for (const mood of MOODS) {
+      const { clip, swapAt } = MOOD_CHANGE[mood];
+      for (const t of [swapAt - 60, swapAt, swapAt + 80])
+        expect(samplePose([{ clip: compile(clip), start: 0 }], t).eyes).toBe(
+          EYE_SHAPES.indexOf("squeeze"),
+        );
+    }
+  });
+
+  it("a zen arm at rest in the middle of a clip stays on the knee", () => {
+    const pop = forStyle(MOOD_CHANGE.proud.clip, "zen").tracks.armLsh!;
+    expect(pop.find(([ms]) => ms === 1030)![1]).toBe(0);
+  });
+
+  it("a layer fades out smoothly, but drops its face at once", () => {
+    const clip = compile({
+      name: "f",
+      ms: 1000,
+      tracks: { headY: [[0, 10]], eyes: [[0, 1]] },
+    });
+    const layer = { clip, start: 0, fadeOut: 100 };
+    expect(layerWeight(layer, 100)).toBe(1);
+    expect(layerWeight(layer, 100 + FADE_MS / 2)).toBeCloseTo(0.5);
+    expect(layerWeight(layer, 100 + FADE_MS)).toBe(0);
+    const p = samplePose([layer], 100 + FADE_MS / 2);
+    expect(p.headY).toBeCloseTo(5);
+    expect(p.eyes).toBe(0);
+  });
+
+  it("resting poses blend from one mood to the next", () => {
+    expect(mixBase({ headY: 6 }, { headY: 2, earL: 12 }, 0.5)).toEqual({
+      headY: 4,
+      earL: 6,
+    });
+    const to = { headY: 2 };
+    expect(mixBase({ headY: 6 }, to, 1)).toBe(to);
+  });
 });

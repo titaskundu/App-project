@@ -6,15 +6,17 @@ import Animated, {
   useDerivedValue,
   useFrameCallback,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Line, Path } from 'react-native-svg';
 
 import { pandaColors as PC } from '@/theme/tokens';
 
-import { compile, samplePose, type Clip, type Layer } from '../motion/sample';
+import { compile, FADE_MS, mixBase, samplePose, type Clip, type Layer } from '../motion/sample';
 import type { PandaMood, PandaStyle } from '../look';
 import { crossedArmShapes, crossedLegShapes, cushionShapes, STYLES, torsoShapes } from '../rig/costume';
+import { SPARKLE_BOX, sparklePath, STAR_EYES_BOX, starEyesPath } from '../rig/effects';
 import { eyeIndex, partMove, PART_PIVOT, type Part } from '../rig/layout';
 import { armGeom, armPath, tailGeom } from '../rig/limbs';
 import {
@@ -34,7 +36,7 @@ import {
   TAIL_BOX,
 } from '../rig/parts';
 import { outfitShapes, type Outfits } from '../rig/outfits';
-import { cloudOpacity } from '../rig/toSvg';
+import { cloudOpacity, SPARKLE_PAINT, STAR_PAINT } from '../rig/toSvg';
 import { boundsOf, clipId, LINE, type Box, type Shape } from '../rig/shapes';
 import { REST, type Channel, type Pose } from '../rig/skeleton';
 
@@ -167,7 +169,7 @@ function Swap<T extends string>({
   const options = useMemo(() => [own, ...list.slice(1)].map(shapes), [own, list, shapes]);
   return options.map((opt, i) => (
     <Option key={i} pose={pose} channel={channel} index={i} last={options.length - 1}>
-      <Static size={size} shapes={opt} />
+      {opt.length > 0 && <Static size={size} shapes={opt} />}
     </Option>
   ));
 }
@@ -240,6 +242,29 @@ function Cloud({ pose, size }: { pose: SharedValue<Pose>; size: number }) {
   );
 }
 
+/** The gold star eyes, spinning and growing with the `star` channels (nothing while `star` is 0). */
+function StarEyes({ pose, size }: { pose: SharedValue<Pose>; size: number }) {
+  const props = useAnimatedProps(() => {
+    const p = pose.get();
+    return { d: starEyesPath(p.star, p.starRot) };
+  });
+  return (
+    <Canvas size={size} box={STAR_EYES_BOX}>
+      <AnimatedPath animatedProps={props} {...STAR_PAINT} />
+    </Canvas>
+  );
+}
+
+/** The sparkles of a celebration, behind the panda. */
+function Sparkles({ pose, size }: { pose: SharedValue<Pose>; size: number }) {
+  const props = useAnimatedProps(() => ({ d: sparklePath(pose.get().sparkle) }));
+  return (
+    <Canvas size={size} box={SPARKLE_BOX}>
+      <AnimatedPath animatedProps={props} {...SPARKLE_PAINT} />
+    </Canvas>
+  );
+}
+
 type RigProps = {
   size: number;
   pose: SharedValue<Pose>;
@@ -247,10 +272,12 @@ type RigProps = {
   style?: PandaStyle;
   /** Worn outfits by slot (shop ids). */
   outfits?: Outfits;
+  /** Draw the sparkles of celebrations (a panda-sized picture, so only where it celebrates). */
+  sparkles?: boolean;
 };
 
 /** Draws the panda in the pose held by `pose` (see `usePosePlayer` / `usePandaMotion`). */
-export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits }: RigProps) {
+export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits, sparkles = false }: RigProps) {
   const hat = outfitShapes(outfits, 'head');
   const glasses = outfitShapes(outfits, 'face');
   const neck = outfitShapes(outfits, 'neck');
@@ -269,6 +296,7 @@ export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits }:
         <Static size={size} shapes={SHADOW} />
       </Joint>
       {seated && <Static size={size} shapes={CUSHION} />}
+      {sparkles && <Sparkles pose={pose} size={size} />}
       <Joint part="root" pose={pose} size={size}>
         <Joint part="tail" pose={pose} size={size}>
           <Tail pose={pose} size={size} />
@@ -318,6 +346,7 @@ export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits }:
               <Swap pose={pose} size={size} channel="eyes" list={EYE_SHAPES} own={face.eyes} shapes={eyeShapes} />
             </Joint>
             {glasses.length > 0 && <Static size={size} shapes={glasses} />}
+            <StarEyes pose={pose} size={size} />
             {hat.length > 0 && <Static size={size} shapes={hat} />}
             <Cloud pose={pose} size={size} />
           </Joint>
@@ -337,10 +366,12 @@ const LAP = crossedLegShapes();
 
 /** Frame time while only the idle loop plays (about 30 frames a second). */
 const IDLE_FRAME_MS = 32;
+/** How long one mood's resting pose takes to glide into the next. */
+const BASE_MS = 350;
 
 /**
  * Plays clips on the panda. `idle` loops underneath; `play` adds a one-off clip on top (`replace`
- * first drops the other one-offs). `speed` slows everything down (the gallery's ¼ speed);
+ * first blends the other one-offs out). A new `idle` or `base` blends in. `speed` slows everything down (the gallery's ¼ speed);
  * `running: false` freezes it where it is (screen not visible). Returns the pose for `PandaRig`.
  */
 export function usePosePlayer({
@@ -350,15 +381,28 @@ export function usePosePlayer({
   running = true,
 }: { idle?: Clip; base?: Partial<Pose>; speed?: number; running?: boolean } = {}) {
   const layers = useSharedValue<Layer[]>([]);
-  const baseSV = useSharedValue<Partial<Pose>>(base ?? {});
-  useEffect(() => baseSV.set(base ?? {}), [baseSV, base]);
+  const baseFrom = useSharedValue<Partial<Pose>>(base ?? {});
+  const baseTo = useSharedValue<Partial<Pose>>(base ?? {});
+  const baseMix = useSharedValue(1);
+  useEffect(() => {
+    baseFrom.set(mixBase(baseFrom.get(), baseTo.get(), baseMix.get()));
+    baseTo.set(base ?? {});
+    baseMix.set(0);
+    baseMix.set(withTiming(1, { duration: BASE_MS }));
+  }, [baseFrom, baseTo, baseMix, base]);
   const clock = useSharedValue(0);
   const rate = useSharedValue(speed);
   useEffect(() => rate.set(speed), [rate, speed]);
 
   useEffect(() => {
+    const now = clock.get();
     const others = layers.get().filter((l) => !l.clip.loop);
-    layers.set(idle ? [{ clip: compile(idle), start: clock.get() }, ...others] : others);
+    const old = layers.get().filter((l) => l.clip.loop);
+    layers.set(
+      idle
+        ? [{ clip: compile(idle), start: now, fadeIn: now }, ...old.map((l) => ({ ...l, fadeOut: l.fadeOut ?? now })), ...others]
+        : others,
+    );
   }, [idle, layers, clock]);
 
   const pending = useSharedValue(0);
@@ -377,22 +421,26 @@ export function usePosePlayer({
     pending.set(0);
     const now = clock.get() + dt;
     clock.set(now);
-    // Drop one-off clips that have finished.
+    // Drop one-off clips that have finished, and anything that has blended out.
     const live: Layer[] = [];
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
-      if (l.clip.loop || now - l.start <= l.clip.ms) live.push(l);
+      const gone = l.fadeOut !== undefined && now - l.fadeOut >= FADE_MS;
+      if (!gone && (l.clip.loop || now - l.start <= l.clip.ms)) live.push(l);
     }
     if (live.length !== ls.length) layers.set(live);
   }, false);
   useEffect(() => frames.setActive(running), [frames, running]);
 
-  const pose = useDerivedValue(() => samplePose(layers.get(), clock.get(), baseSV.get()));
+  const pose = useDerivedValue(() => samplePose(layers.get(), clock.get(), mixBase(baseFrom.get(), baseTo.get(), baseMix.get())));
 
   const play = useCallback(
     (clip: Clip, opts: { replace?: boolean } = {}) => {
-      const keep = opts.replace ? layers.get().filter((l) => l.clip.loop) : layers.get();
-      layers.set([...keep, { clip: compile(clip), start: clock.get() }]);
+      const now = clock.get();
+      const keep = opts.replace
+        ? layers.get().map((l) => (l.clip.loop ? l : { ...l, fadeOut: l.fadeOut ?? now }))
+        : layers.get();
+      layers.set([...keep, { clip: compile(clip), start: now }]);
     },
     [layers, clock],
   );

@@ -82,6 +82,11 @@ export type Pose = {
   tailC: number;
   /** A huff's little cloud: 0 = none, 0 → 1 = puffs out, drifts up and fades. */
   cloud: number;
+  /** Star eyes (with `eyes` on 'star'): size (0 = none, 1 = full) and turn (deg). */
+  star: number;
+  starRot: number;
+  /** Celebration sparkles: 0 = none, 0 → 1 = one burst. */
+  sparkle: number;
 };
 
 export type Channel = keyof Pose;
@@ -119,6 +124,9 @@ export const REST: Pose = {
   tailB: 0,
   tailC: 0,
   cloud: 0,
+  star: 0,
+  starRot: 0,
+  sparkle: 0,
 };
 
 export const CHANNELS = Object.keys(REST) as Channel[];

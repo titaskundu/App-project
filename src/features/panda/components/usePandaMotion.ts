@@ -1,10 +1,27 @@
 import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import type { PandaMood, PandaStyle } from '../look';
-import { BLINK, DOUBLE_BLINK, fidgetsFor, forStyle, GLANCE_L, GLANCE_R, MOOD_MOTION, PAT_FACE, poseBase, talkClip, WAVE } from '../motion/clips';
+import {
+  BLINK,
+  CHEER,
+  CHEER_FACE,
+  DOUBLE_BLINK,
+  fidgetsFor,
+  forStyle,
+  GLANCE_L,
+  GLANCE_R,
+  MOOD_CHANGE,
+  MOOD_MOTION,
+  PAT_FACE,
+  poseBase,
+  STAR_EYES,
+  STAR_FACE,
+  talkClip,
+  WAVE,
+} from '../motion/clips';
 import type { Clip } from '../motion/sample';
 import { usePosePlayer } from './PandaRig';
 
@@ -28,7 +45,11 @@ function useVisible() {
 /**
  * Brings the panda to life (Phase 6c), per mood (`MOOD_MOTION`): the mood's resting pose and idle
  * loop, blinks every 3–6 s (sometimes double), glances every 6–10 s (proud), and a random fidget
- * from the mood's set, plus `pat`, `talk` and `wave` reactions (grumpy won't wave).
+ * from the mood's set, plus `pat`, `talk` and `wave` reactions and the `cheer` and `starEyes`
+ * celebrations (grumpy won't wave or celebrate: its arms are crossed).
+ *
+ * When `mood` changes, the panda acts it out once its screen is visible, `moodDelay` ms later:
+ * draw it in the returned `mood`, which switches part way through that animation.
  * Reduced motion keeps only the blinks, and a pat just changes the face for a moment.
  * Everything pauses while the screen isn't visible. `speed` < 1 slows it all (gallery).
  */
@@ -37,13 +58,17 @@ export function usePandaMotion({
   mood = 'proud',
   style = 'zen',
   speed = 1,
-}: { motion?: PandaMotion; mood?: PandaMood; style?: PandaStyle; speed?: number } = {}) {
+  moodDelay = 1500,
+}: { motion?: PandaMotion; mood?: PandaMood; style?: PandaStyle; speed?: number; moodDelay?: number } = {}) {
   const reduceMotion = useReducedMotion();
   const visible = useVisible();
   const level: PandaMotion = motion === 'full' && reduceMotion ? 'blink' : motion;
-  const moves = MOOD_MOTION[mood];
-  const fidgets = useMemo(() => fidgetsFor(mood, style), [mood, style]);
-  const base = useMemo(() => poseBase(mood, style), [mood, style]);
+  // the mood being drawn: trails `mood` until the change has been acted out
+  const [acted, setActed] = useState(mood);
+  const shown = level === 'full' ? acted : mood;
+  const moves = MOOD_MOTION[shown];
+  const fidgets = useMemo(() => fidgetsFor(shown, style), [shown, style]);
+  const base = useMemo(() => poseBase(shown, style), [shown, style]);
   const { pose, play: playRaw } = usePosePlayer({
     idle: level === 'full' ? moves.idle : undefined,
     base,
@@ -51,6 +76,26 @@ export function usePandaMotion({
     running: visible && level !== 'none',
   });
   const play: typeof playRaw = useCallback((clip, opts) => playRaw(forStyle(clip, style), opts), [playRaw, style]);
+
+  // While a reaction, celebration or mood change plays, glances and fidgets wait their turn.
+  const busyUntil = useRef(0);
+  const perform = useCallback(
+    (clip: Clip) => {
+      busyUntil.current = Date.now() + clip.ms / speed;
+      play(clip, { replace: true });
+    },
+    [play, speed],
+  );
+
+  useEffect(() => {
+    if (!visible || level !== 'full' || mood === acted) return;
+    let timer = setTimeout(() => {
+      const { clip, swapAt } = MOOD_CHANGE[mood];
+      perform(clip);
+      timer = setTimeout(() => setActed(mood), swapAt / speed);
+    }, moodDelay);
+    return () => clearTimeout(timer);
+  }, [visible, level, mood, acted, perform, speed, moodDelay]);
 
   useEffect(() => {
     if (!visible || level === 'none') return;
@@ -66,20 +111,23 @@ export function usePandaMotion({
       };
       next();
     };
-    every(3000, 6000, () => play(Math.random() < 0.2 ? DOUBLE_BLINK : BLINK));
+    const idly = (clip: Clip) => {
+      if (Date.now() >= busyUntil.current) play(clip);
+    };
+    every(3000, 6000, () => idly(Math.random() < 0.2 ? DOUBLE_BLINK : BLINK));
     if (level === 'full') {
-      if (moves.glances) every(6000, 10000, () => play(Math.random() < 0.5 ? GLANCE_L : GLANCE_R));
-      every(moves.every[0], moves.every[1], () => play(pick(fidgets)));
+      if (moves.glances) every(6000, 10000, () => idly(Math.random() < 0.5 ? GLANCE_L : GLANCE_R));
+      every(moves.every[0], moves.every[1], () => idly(pick(fidgets)));
     }
     return () => timers.forEach(clearTimeout);
   }, [visible, level, speed, play, moves, fidgets]);
 
   const react = useCallback(
     (full: Clip, reduced?: Clip) => {
-      if (level === 'full') play(full, { replace: true });
-      else if (level === 'blink' && reduced) play(reduced, { replace: true });
+      if (level === 'full') perform(full);
+      else if (level === 'blink' && reduced) perform(reduced);
     },
-    [level, play],
+    [level, perform],
   );
   const pat = useCallback(() => react(moves.pat, PAT_FACE), [react, moves]);
   const wave = useCallback(() => {
@@ -87,5 +135,12 @@ export function usePandaMotion({
   }, [react, moves]);
   const talk = useCallback((ms: number) => react(talkClip(ms)), [react]);
 
-  return { pose, play, pat, wave, talk, level };
+  const cheer = useCallback(() => {
+    if (moves.celebrates) react(CHEER, CHEER_FACE);
+  }, [react, moves]);
+  const starEyes = useCallback(() => {
+    if (moves.celebrates) react(STAR_EYES, STAR_FACE);
+  }, [react, moves]);
+
+  return { pose, mood: shown, play, pat, wave, talk, cheer, starEyes, level };
 }

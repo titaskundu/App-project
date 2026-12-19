@@ -90,8 +90,36 @@ export function sampleTrack(keys: number[], ms: number, loopMs = 0): number {
   return keys[n - 2];
 }
 
-/** A playing clip: what it is and when it started (ms on the player's clock). */
-export type Layer = { clip: Compiled; start: number; speed?: number };
+/**
+ * A playing clip: what it is and when it started (ms on the player's clock). `fadeIn` / `fadeOut`
+ * = the clock time it began blending in or out, so swapping idles or cutting a clip short never snaps.
+ */
+export type Layer = { clip: Compiled; start: number; speed?: number; fadeIn?: number; fadeOut?: number };
+
+/** How long a blend takes. */
+export const FADE_MS = 220;
+
+/** How much of a layer counts right now (1 = all of it). */
+export function layerWeight(layer: Layer, now: number): number {
+  'worklet';
+  let w = 1;
+  if (layer.fadeIn !== undefined) w = Math.min(w, (now - layer.fadeIn) / FADE_MS);
+  if (layer.fadeOut !== undefined) w = Math.min(w, 1 - (now - layer.fadeOut) / FADE_MS);
+  return Math.max(0, w);
+}
+
+/** Channels that can't be half on (shape swaps and effects): a layer fading out drops them at once. */
+const ALL_OR_NOTHING = ['eyes', 'mouth', 'cloud', 'star', 'starRot', 'sparkle'];
+
+/** The resting offsets part way (`t` 0 → 1) from one mood's to another's. */
+export function mixBase(from: Partial<Pose>, to: Partial<Pose>, t: number): Partial<Pose> {
+  'worklet';
+  if (t >= 1) return to;
+  const out: Partial<Pose> = {};
+  for (const ch in from) out[ch as Channel] = (from[ch as Channel] ?? 0) * (1 - t);
+  for (const ch in to) out[ch as Channel] = (out[ch as Channel] ?? 0) + (to[ch as Channel] ?? 0) * t;
+  return out;
+}
 
 /**
  * The pose at clock time `now`: the rest pose, plus the mood's `base` offsets, plus every playing
@@ -109,9 +137,13 @@ export function samplePose(layers: Layer[], now: number, base?: Partial<Pose>): 
     const loopMs = layer.clip.loop ? layer.clip.ms : 0;
     if (loopMs > 0) t %= loopMs;
     else if (t > layer.clip.ms) continue;
+    const w = layerWeight(layer, now);
+    if (w <= 0) continue;
     const tracks = layer.clip.tracks;
     for (const ch in tracks) {
-      pose[ch as Channel] += sampleTrack(tracks[ch], t, loopMs);
+      const whole = ALL_OR_NOTHING.includes(ch);
+      if (whole && layer.fadeOut !== undefined) continue;
+      pose[ch as Channel] += sampleTrack(tracks[ch], t, loopMs) * (whole ? 1 : w);
     }
   }
   return pose;

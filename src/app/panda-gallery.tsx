@@ -6,7 +6,7 @@ import { AppText } from '@/components/ui/AppText';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
 import { PandaRig, useStillPose } from '@/features/panda/components/PandaRig';
 import { usePandaMotion, type PandaMotion } from '@/features/panda/components/usePandaMotion';
-import { CLIPS, poseBase } from '@/features/panda/motion/clips';
+import { CLIPS, MOOD_CHANGE, poseBase } from '@/features/panda/motion/clips';
 import { samplePose } from '@/features/panda/motion/sample';
 import { STYLES, type PandaMood, type PandaStyle } from '@/features/panda/look';
 import { OUTFIT_IDS, outfitSlot, type OutfitSlot } from '@/features/panda/rig/outfits';
@@ -16,7 +16,7 @@ import { colors, space } from '@/theme/tokens';
 
 /**
  * Debug-only panda gallery (Phase 6c): the code-drawn panda alive (idle, blinks, glances, fidgets),
- * every animation on a button, a ¼ speed switch, the motion levels, and every face shape.
+ * every animation on a button (tap Mood to see a mood change), a ¼ speed switch, the motion levels, and every face shape.
  * Open with `mindmusclesync://panda-gallery`. Tap the big panda to pat it.
  */
 export default function PandaGalleryScreen() {
@@ -27,6 +27,8 @@ export default function PandaGalleryScreen() {
 const LEVELS: PandaMotion[] = ['full', 'blink', 'none'];
 const MOODS: PandaMood[] = ['proud', 'full', 'grumpy'];
 const next = <T,>(list: T[], v: T) => list[(list.indexOf(v) + 1) % list.length];
+/** Clips with their own button, or only played by tapping Mood. */
+const NOT_LISTED = ['pat', 'wave', 'talk', 'cheer', 'star eyes', ...MOODS.map((m) => MOOD_CHANGE[m].clip.name)];
 const SLOTS: OutfitSlot[] = ['head', 'face', 'neck'];
 const SLOT_LABEL: Record<OutfitSlot, string> = { head: 'Hat', face: 'Glasses', neck: 'Neck' };
 /** Per slot: none, then each item. */
@@ -55,7 +57,7 @@ function FaceCrop({ size }: { size: number }) {
 
 /** A head-crop still with one eye / mouth shape picked. */
 function FaceShape({ eyes, mouth, label }: { eyes: number; mouth: number; label: string }) {
-  const still = useStillPose({ ...REST, eyes, mouth });
+  const still = useStillPose({ ...REST, eyes, mouth, star: EYE_SHAPES[eyes] === 'star' ? 1 : 0 });
   const size = 64;
   const big = size * 2;
   return (
@@ -78,13 +80,13 @@ function Gallery() {
   const [outfits, setOutfits] = useState<Record<OutfitSlot, string | null>>({ head: null, face: null, neck: null });
   // the 15-look grid is ~300 extra views: only built on request, so the screen opens fast
   const [allLooks, setAllLooks] = useState(false);
-  const panda = usePandaMotion({ motion: level, mood, style, speed: slow ? 0.25 : 1 });
+  const panda = usePandaMotion({ motion: level, mood, style, speed: slow ? 0.25 : 1, moodDelay: 0 });
   const still = useStillPose();
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <AppText variant="title">Panda gallery</AppText>
       <Pressable onPress={panda.pat} accessibilityLabel="Pat the panda">
-        <PandaRig size={300} pose={panda.pose} mood={mood} style={style} outfits={outfits} />
+        <PandaRig size={300} pose={panda.pose} mood={panda.mood} style={style} outfits={outfits} sparkles />
       </Pressable>
       <View style={styles.buttons}>
         <ChunkyButton size="sm" tone="neutral" label={slow ? '¼ speed' : 'Full speed'} onPress={() => setSlow((s) => !s)} />
@@ -107,10 +109,12 @@ function Gallery() {
         ))}
       </View>
       <View style={styles.buttons}>
+        <ChunkyButton size="sm" label="cheer" onPress={panda.cheer} />
+        <ChunkyButton size="sm" label="star eyes" onPress={panda.starEyes} />
         <ChunkyButton size="sm" label="pat" onPress={panda.pat} />
         <ChunkyButton size="sm" label="wave" onPress={panda.wave} />
         <ChunkyButton size="sm" label="talk 2s" onPress={() => panda.talk(2000)} />
-        {CLIPS.filter((c) => !c.loop && !['pat', 'wave', 'talk'].includes(c.name)).map((c) => (
+        {CLIPS.filter((c) => !c.loop && !NOT_LISTED.includes(c.name)).map((c) => (
           <ChunkyButton key={c.name} size="sm" tone="neutral" label={c.name} onPress={() => panda.play(c)} />
         ))}
       </View>

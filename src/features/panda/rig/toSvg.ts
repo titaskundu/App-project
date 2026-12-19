@@ -1,3 +1,5 @@
+import { pandaColors as C } from '../../../theme/tokens';
+import { sparklePath, starEyesPath } from './effects';
 import { eyeIndex, partMove, PART_PIVOT, type Part } from './layout';
 import type { PandaMood, PandaStyle } from '../look';
 import { crossedArmShapes, crossedLegShapes, cushionShapes, STYLES, torsoShapes } from './costume';
@@ -18,7 +20,7 @@ import {
   type EyeShape,
 } from './parts';
 import { outfitShapes, type Outfits } from './outfits';
-import { clipId, type Shape } from './shapes';
+import { clipId, path, type Shape } from './shapes';
 import { REST, type Pose } from './skeleton';
 
 /**
@@ -62,6 +64,10 @@ export function shapeAt<T>(list: readonly T[], channel: number, own: T): T {
   return n <= 0 ? own : list[Math.min(n, list.length - 1)];
 }
 
+/** Star eyes (in front of any glasses) and the sparkles around the panda. */
+export const STAR_PAINT = { fill: C.gold, stroke: C.line, strokeWidth: 5, strokeLinejoin: 'round' } as const;
+export const SPARKLE_PAINT = { fill: C.gold, stroke: C.goldDark, strokeWidth: 4, strokeLinejoin: 'round' } as const;
+
 export type Look = { mood: PandaMood; style: PandaStyle; outfits?: Outfits };
 export const DEFAULT_LOOK: Look = { mood: 'proud', style: 'zen' };
 
@@ -87,6 +93,7 @@ export function pandaSvgBody(pose: Pose = REST, look: Look = DEFAULT_LOOK): stri
     draw(mouthShapes(shapeAt(MOUTH_SHAPES, pose.mouth, face.mouth))) +
     group('eyes', pose, draw(eyeShapes(shapeAt<EyeShape>(EYE_SHAPES, eyeIndex(pose), face.eyes)))) +
     draw(outfitShapes(outfits, 'face')) +
+    (pose.star > 0 ? draw([path(starEyesPath(pose.star, pose.starRot), STAR_PAINT)]) : '') +
     draw(outfitShapes(outfits, 'head')) +
     (pose.cloud > 0 ? `<g opacity="${cloudOpacity(pose.cloud)}">${group('cloud', pose, draw(cloudShapes()))}</g>` : '');
   const arms = grumpy
@@ -104,7 +111,12 @@ export function pandaSvgBody(pose: Pose = REST, look: Look = DEFAULT_LOOK): stri
     group('tail', pose, draw(tailShapes(pose.tailA, pose.tailB, pose.tailC))) +
     (seated ? '' : group('legL', pose, draw(legShapes(-1, style))) + group('legR', pose, draw(legShapes(1, style)))) +
     group('body', pose, body);
-  return group('shadow', pose, draw(shadowShapes())) + (seated ? draw(cushionShapes()) : '') + group('root', pose, root);
+  return (
+    group('shadow', pose, draw(shadowShapes())) +
+    (seated ? draw(cushionShapes()) : '') +
+    (pose.sparkle > 0 ? draw([path(sparklePath(pose.sparkle), SPARKLE_PAINT)]) : '') +
+    group('root', pose, root)
+  );
 }
 
 export function pandaSvg(size: number, pose: Pose = REST, look: Look = DEFAULT_LOOK, viewBox = '0 0 512 512'): string {
