@@ -4,6 +4,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { ChunkyButton } from '@/components/ui/ChunkyButton';
+import { CompanionHero } from '@/features/companion/components/CompanionHero';
+import { CheeringPanda, PandaFace } from '@/features/panda/components/Panda';
 import { PandaRig, useStillPose } from '@/features/panda/components/PandaRig';
 import { usePandaMotion, type PandaMotion } from '@/features/panda/components/usePandaMotion';
 import { CLIPS, MOOD_CHANGE, poseBase } from '@/features/panda/motion/clips';
@@ -15,12 +17,12 @@ import { REST } from '@/features/panda/rig/skeleton';
 import { colors, space } from '@/theme/tokens';
 
 /**
- * Debug-only panda gallery (Phase 6c): the code-drawn panda alive (idle, blinks, glances, fidgets),
+ * Debug-only panda gallery (Phase 6c; in a release build only with EXPO_PUBLIC_PANDA_GALLERY=1 set while building, to measure it): the code-drawn panda alive (idle, blinks, glances, fidgets),
  * every animation on a button (tap Mood to see a mood change), a ¼ speed switch, the motion levels, and every face shape.
  * Open with `mindmusclesync://panda-gallery`. Tap the big panda to pat it.
  */
 export default function PandaGalleryScreen() {
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!__DEV__ && process.env.EXPO_PUBLIC_PANDA_GALLERY !== '1') return <Redirect href="/" />;
   return <Gallery />;
 }
 
@@ -42,19 +44,6 @@ function Look({ mood, style }: { mood: PandaMood; style: PandaStyle }) {
   return <PandaRig size={66} pose={still} mood={mood} style={style} />;
 }
 
-/** The face badge: the panda drawn twice as big and cropped to its head (sketch's 128 66 256 256). */
-function FaceCrop({ size }: { size: number }) {
-  const still = useStillPose();
-  const big = size * 2;
-  return (
-    <View style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]}>
-      <View style={{ position: 'absolute', left: (-128 * big) / 512, top: (-66 * big) / 512 }}>
-        <PandaRig size={big} pose={still} />
-      </View>
-    </View>
-  );
-}
-
 /** A head-crop still with one eye / mouth shape picked. */
 function FaceShape({ eyes, mouth, label }: { eyes: number; mouth: number; label: string }) {
   const still = useStillPose({ ...REST, eyes, mouth, star: EYE_SHAPES[eyes] === 'star' ? 1 : 0 });
@@ -64,7 +53,7 @@ function FaceShape({ eyes, mouth, label }: { eyes: number; mouth: number; label:
     <View style={styles.shape}>
       <View style={[styles.face, { width: size, height: size, borderRadius: size / 2 }]}>
         <View style={{ position: 'absolute', left: (-128 * big) / 512, top: (-66 * big) / 512 }}>
-          <PandaRig size={big} pose={still} />
+          <PandaRig size={big} pose={still} headOnly />
         </View>
       </View>
       <AppText variant="caption">{label}</AppText>
@@ -82,6 +71,8 @@ function Gallery() {
   const [allLooks, setAllLooks] = useState(false);
   const panda = usePandaMotion({ motion: level, mood, style, speed: slow ? 0.25 : 1, moodDelay: 0 });
   const still = useStillPose();
+  // the result screens' cheer and Welcome's wave, replayed each time
+  const [shows, setShows] = useState(0);
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <AppText variant="title">Panda gallery</AppText>
@@ -108,7 +99,14 @@ function Gallery() {
           />
         ))}
       </View>
+      {shows > 0 && (
+        <View key={shows} style={styles.shows}>
+          <CheeringPanda id="gallery" color={colors.muscleSoft} />
+          <CompanionHero text="Hi! I'm your panda. I'll guard your scroll time while you earn it back." color={colors.primary} greet />
+        </View>
+      )}
       <View style={styles.buttons}>
+        <ChunkyButton size="sm" label="result + welcome" onPress={() => setShows((n) => n + 1)} />
         <ChunkyButton size="sm" label="cheer" onPress={panda.cheer} />
         <ChunkyButton size="sm" label="star eyes" onPress={panda.starEyes} />
         <ChunkyButton size="sm" label="pat" onPress={panda.pat} />
@@ -142,7 +140,9 @@ function Gallery() {
           <PandaRig size={168} pose={still} />
         </View>
         <View style={styles.faces}>
-          <FaceCrop size={56} />
+          <View style={styles.badge}>
+            <PandaFace size={56} look={{ mood, style }} worn={outfits} />
+          </View>
           <PandaRig size={56} pose={still} />
         </View>
       </View>
@@ -158,6 +158,8 @@ const styles = StyleSheet.create({
   tile: { borderRadius: 24, padding: space.sm },
   faces: { gap: space.md },
   face: { overflow: 'hidden', backgroundColor: colors.surface },
+  badge: { borderRadius: 28, backgroundColor: colors.surface },
+  shows: { alignSelf: 'stretch', alignItems: 'center', gap: space.md },
   shape: { alignItems: 'center', gap: 4, width: 84 },
   looks: { flexDirection: 'row', justifyContent: 'center' },
 });

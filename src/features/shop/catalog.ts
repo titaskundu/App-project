@@ -1,6 +1,6 @@
 /**
  * The shop's items (Phase 5b; panda outfits Phase 6a). Banners, frames and themes are drawn in code
- * from the `look` below; outfits are images in assets/panda (see features/panda/art.ts).
+ * from the `look` below; outfits are drawn in features/panda/rig/outfits.ts.
  *
  * Bamboo items are bought on the phone (works offline). Gem items are bought through the server,
  * whose price list (`shop_gem_items` in supabase/migrations/20261210000000_phase5b.sql) must match
@@ -28,8 +28,8 @@ type Base = { id: string; name: string; currency: Currency; price: number };
 export type BannerItem = Base & { kind: 'banner'; look: BannerLook };
 export type FrameItem = Base & { kind: 'frame'; look: FrameLook };
 export type ThemeItem = Base & { kind: 'theme'; look: ThemeLook };
-/** A panda outfit: an image placed on the panda's head, face or neck. `tint` colors its tile until the art exists. */
-export type OutfitItem = Base & { kind: OutfitSlot; tint: string };
+/** A panda outfit: worn on the panda's head, face or neck. */
+export type OutfitItem = Base & { kind: OutfitSlot };
 export type ShopItem = BannerItem | FrameItem | ThemeItem | OutfitItem;
 
 export const BANNERS: BannerItem[] = [
@@ -76,18 +76,18 @@ export const THEMES: ThemeItem[] = [
 ];
 
 export const OUTFITS: OutfitItem[] = [
-  { id: 'head_beanie', kind: 'head', name: 'Cozy Beanie', currency: 'bamboo', price: 80, tint: '#4F46E5' },
-  { id: 'head_cap', kind: 'head', name: 'Coral Cap', currency: 'bamboo', price: 80, tint: '#FF6B57' },
-  { id: 'head_wizard', kind: 'head', name: 'Wizard Hat', currency: 'gems', price: 40, tint: '#8B5CF6' },
-  { id: 'head_crown', kind: 'head', name: 'Gold Crown', currency: 'gems', price: 50, tint: '#F5B700' },
-  { id: 'face_round', kind: 'face', name: 'Round Glasses', currency: 'bamboo', price: 100, tint: '#7A4A2A' },
-  { id: 'face_monocle', kind: 'face', name: 'Monocle', currency: 'bamboo', price: 120, tint: '#F5B700' },
-  { id: 'face_star', kind: 'face', name: 'Star Shades', currency: 'gems', price: 30, tint: '#F5B700' },
-  { id: 'face_heart', kind: 'face', name: 'Heart Shades', currency: 'gems', price: 30, tint: '#FF6B57' },
-  { id: 'neck_scarf', kind: 'neck', name: 'Coral Scarf', currency: 'bamboo', price: 80, tint: '#FF6B57' },
-  { id: 'neck_bowtie', kind: 'neck', name: 'Polka Bow Tie', currency: 'bamboo', price: 100, tint: '#4F46E5' },
-  { id: 'neck_bandana', kind: 'neck', name: 'Gold Bandana', currency: 'gems', price: 25, tint: '#F5B700' },
-  { id: 'neck_medal', kind: 'neck', name: 'Gold Medal', currency: 'gems', price: 40, tint: '#8B5CF6' },
+  { id: 'head_beanie', kind: 'head', name: 'Cozy Beanie', currency: 'bamboo', price: 80 },
+  { id: 'head_cap', kind: 'head', name: 'Coral Cap', currency: 'bamboo', price: 80 },
+  { id: 'head_wizard', kind: 'head', name: 'Wizard Hat', currency: 'gems', price: 40 },
+  { id: 'head_crown', kind: 'head', name: 'Gold Crown', currency: 'gems', price: 50 },
+  { id: 'face_round', kind: 'face', name: 'Round Glasses', currency: 'bamboo', price: 100 },
+  { id: 'face_monocle', kind: 'face', name: 'Monocle', currency: 'bamboo', price: 120 },
+  { id: 'face_star', kind: 'face', name: 'Star Shades', currency: 'gems', price: 30 },
+  { id: 'face_heart', kind: 'face', name: 'Heart Shades', currency: 'gems', price: 30 },
+  { id: 'neck_scarf', kind: 'neck', name: 'Coral Scarf', currency: 'bamboo', price: 80 },
+  { id: 'neck_bowtie', kind: 'neck', name: 'Polka Bow Tie', currency: 'bamboo', price: 100 },
+  { id: 'neck_bandana', kind: 'neck', name: 'Gold Bandana', currency: 'gems', price: 25 },
+  { id: 'neck_medal', kind: 'neck', name: 'Gold Medal', currency: 'gems', price: 40 },
 ];
 
 /** Everything for sale (the free default theme isn't). */

@@ -27,7 +27,8 @@ import { useAccount } from '@/features/account/store';
 import { RecapCard } from '@/features/stats/components/RecapCard';
 import { formatHm } from '@/features/stats/days';
 import { useRefreshStats, useWeekReclaimed } from '@/features/stats/useStatsData';
-import { TappablePanda, usePanda } from '@/features/panda/components/Panda';
+import { Panda, usePanda } from '@/features/panda/components/Panda';
+import { useDailyHello } from '@/features/panda/useDailyHello';
 import { pandaLine, patLine, type LineTone } from '@/features/panda/lines';
 import { useWorn } from '@/features/shop/actions';
 import { frameById } from '@/features/shop/catalog';
@@ -49,6 +50,7 @@ export default function HomeScreen() {
   const panda = usePanda();
   const line = useCompanionLine(bamboo, panda.look.mood, panda.now);
   const pat = usePat();
+  const hello = useDailyHello(hasTopics);
   const pile = useIdlePile();
   const bonus = useEconomy((s) => (s.lastBonus && !s.lastBonus.seen ? s.lastBonus : null));
   const gems = useGems((s) => s.balance);
@@ -86,7 +88,16 @@ export default function HomeScreen() {
       <CompanionHero
         text={pat.text ?? line.text}
         color={pat.text ? colors.primary : line.color}
-        mascot={<TappablePanda size={MASCOT_SIZE} look={panda.look} worn={panda.worn} onPress={pat.tap} />}
+        mascot={
+          <Panda
+            size={MASCOT_SIZE}
+            look={panda.look}
+            worn={panda.worn}
+            cue={streakCard ? { act: 'starEyes', id: `streak-${streakCard.days}` } : hello ? { act: 'wave', id: hello } : null}
+            say={pat.text ? { text: pat.text, id: `pat-${pat.count}` } : { text: line.text, id: line.text }}
+            onPat={pat.tap}
+          />
+        }
       />
 
       <RecapCard />
@@ -227,7 +238,7 @@ function useCompanionLine(bamboo: number, mood: Parameters<typeof pandaLine>[0][
 }
 
 /** Tapping the panda: a short reaction line for 3 s (a new one each tap). */
-function usePat(): { text: string | null; tap: () => void } {
+function usePat(): { text: string | null; count: number; tap: () => void } {
   const [count, setCount] = useState(0);
   const [showing, setShowing] = useState(false);
   useEffect(() => {
@@ -237,6 +248,7 @@ function usePat(): { text: string | null; tap: () => void } {
   }, [showing, count]);
   return {
     text: showing ? patLine(count) : null,
+    count,
     tap: () => {
       setCount((c) => c + 1);
       setShowing(true);

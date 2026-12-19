@@ -30,6 +30,7 @@ import { earnBamboo, feedBamboo, payTollWithBamboo } from '@/features/economy/ac
 import { BambooChip } from '@/features/economy/components/Bamboo';
 import { FEED_MAX, FEED_STEP, musclePracticeBamboo, muscleTollBamboo, PRACTICE_BAMBOO, TOLL_BAMBOO } from '@/features/economy/rules';
 import { useBambooTotal } from '@/features/economy/store';
+import { CheeringPanda } from '@/features/panda/components/Panda';
 import { recordTollEvent } from '@/features/sync/sync';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
@@ -528,9 +529,13 @@ function Result({
   return (
     <SafeAreaView style={[styles.safe, styles.permWrap]}>
       <View style={styles.permTop}>
-        <View style={styles.permIcon}>
-          <AppText variant="display">{mode === 'calibration' ? '📏' : '💪'}</AppText>
-        </View>
+        {mode === 'calibration' ? (
+          <View style={styles.permIcon}>
+            <AppText variant="display">📏</AppText>
+          </View>
+        ) : (
+          <CheeringPanda id="done" color={colors.muscleSoft} />
+        )}
         <AppText variant="display" center>
           {title}
         </AppText>

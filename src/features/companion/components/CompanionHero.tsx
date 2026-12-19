@@ -1,27 +1,20 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
 
 import { AppText } from '@/components/ui/AppText';
 import { Panda } from '@/features/panda/components/Panda';
 import { colors, radius, space } from '@/theme/tokens';
 
-/** Size of the mascot's stage. The red panda renders into a box this big. */
-export const MASCOT_SIZE = 168;
+/** Size of the mascot's box. Its feet and floor shadow sit just above the bottom edge. */
+export const MASCOT_SIZE = 200;
 
 type Props = {
   /** What the companion says (state-driven, see Home's useCompanionLine). */
   text: string;
   /** Bubble outline color: brand for normal, warn/danger when an app is near/over its limit. */
   color: string;
+  /** Wave hello when the screen opens (Welcome; only for the default panda). */
+  greet?: boolean;
   /**
    * The mascot itself. Defaults to a plain, happy zen panda (signed-out and setup screens); Home
    * passes the user's own panda (look from feeding, outfits, tap reactions).
@@ -30,38 +23,23 @@ type Props = {
 };
 
 /**
- * Home's hero: the companion on a spotlight "stage" with a floor shadow and a gentle idle bob,
- * and a speech bubble underneath. Flat shapes only (no blurry shadows), per the design rules.
+ * Home's hero: the companion on a spotlight "stage" and a speech bubble underneath. The panda brings
+ * its own floor shadow, breathing and talking. Flat shapes only (no blurry shadows), per the design rules.
  */
-export function CompanionHero({ text, color, mascot }: Props) {
-  const reduceMotion = useReducedMotion();
-  const bob = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-    bob.set(
-      withRepeat(
-        withSequence(
-          withTiming(-8, { duration: 1400, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.quad) })
-        ),
-        -1
-      )
-    );
-  }, [bob, reduceMotion]);
-
-  const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: bob.get() }] }));
-  // The floor shadow shrinks a little as the panda rises.
-  const shadowStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: 1 + bob.get() / 60 }] }));
-
+export function CompanionHero({ text, color, greet = false, mascot }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.stage}>
         <View style={styles.spotlight} />
-        <Animated.View style={[styles.floor, shadowStyle]} />
-        <Animated.View style={[styles.mascot, floatStyle]}>
-          {mascot ?? <Panda size={MASCOT_SIZE} look={DEFAULT_LOOK} worn={NO_OUTFITS} />}
-        </Animated.View>
+        {mascot ?? (
+          <Panda
+            size={MASCOT_SIZE}
+            look={DEFAULT_LOOK}
+            worn={NO_OUTFITS}
+            cue={greet ? HELLO : null}
+            say={{ text, id: text }}
+          />
+        )}
       </View>
 
       <View style={styles.bubbleWrap}>
@@ -78,8 +56,9 @@ export function CompanionHero({ text, color, mascot }: Props) {
 
 const DEFAULT_LOOK = { style: 'zen', mood: 'proud' } as const;
 const NO_OUTFITS = { head: null, face: null, neck: null };
+const HELLO = { act: 'wave', id: 'hello' } as const;
 
-const STAGE = MASCOT_SIZE + 40;
+const STAGE = MASCOT_SIZE + 8;
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 0 },
@@ -92,22 +71,6 @@ const styles = StyleSheet.create({
     height: STAGE,
     borderRadius: STAGE / 2,
     backgroundColor: colors.primarySoft,
-  },
-  floor: {
-    position: 'absolute',
-    bottom: 14,
-    width: MASCOT_SIZE * 0.7,
-    height: 18,
-    borderRadius: radius.full,
-    backgroundColor: colors.borderDark,
-    opacity: 0.55,
-  },
-  mascot: {
-    width: MASCOT_SIZE,
-    height: MASCOT_SIZE,
-    marginBottom: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   bubbleWrap: { alignSelf: 'stretch', alignItems: 'center' },
   // Little triangle pointing up at the mascot.

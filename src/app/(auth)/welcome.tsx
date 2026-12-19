@@ -48,6 +48,7 @@ export default function WelcomeScreen() {
               : "Hi! I'm your panda. I'll guard your scroll time while you earn it back."
           }
           color={pendingPath ? colors.danger : colors.primary}
+          greet
         />
         <View style={styles.title}>
           <AppText variant="display" center>

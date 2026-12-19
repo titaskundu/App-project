@@ -34,6 +34,7 @@ import { earnBamboo, feedBamboo, payTollWithBamboo } from '@/features/economy/ac
 import { BambooChip } from '@/features/economy/components/Bamboo';
 import { brainPracticeBamboo, brainTollBamboo, FEED_MAX, FEED_STEP, TOLL_BAMBOO } from '@/features/economy/rules';
 import { useBambooTotal } from '@/features/economy/store';
+import { CheeringPanda } from '@/features/panda/components/Panda';
 import { recordTollEvent } from '@/features/sync/sync';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppBlocker } from '@modules/app-blocker';
@@ -292,7 +293,9 @@ function Result({
     [areas, ratings]
   );
 
-  let emoji = '🎉';
+  // A paid toll or passed practice: the panda cheers. Otherwise an emoji.
+  const celebrate = mode === 'toll' ? ok : mode === 'practice' && practicePassed;
+  let emoji = '';
   let title = '';
   let body = '';
   let reward = 0;
@@ -319,7 +322,7 @@ function Result({
       ];
     }
   } else if (mode === 'practice') {
-    emoji = practicePassed ? '🧠' : '💪';
+    emoji = '💪';
     title = practicePassed ? (s.extraMode ? 'Bonus round done!' : 'Nice practice!') : 'Keep practising';
     body = practicePassed
       ? `${s.correctCount}/${PRACTICE_QUESTIONS} right${s.extraMode ? ` · ${s.extraCorrect} bonus` : ''}. +${practiceEarned} Bamboo saved for later.`
@@ -338,9 +341,13 @@ function Result({
   return (
     <SafeAreaView style={[styles.safe, styles.resultWrap]}>
       <View style={styles.resultTop}>
-        <View style={styles.mascot}>
-          <AppText variant="display">{emoji}</AppText>
-        </View>
+        {celebrate ? (
+          <CheeringPanda id={title} color={colors.brainSoft} />
+        ) : (
+          <View style={styles.mascot}>
+            <AppText variant="display">{emoji}</AppText>
+          </View>
+        )}
         <AppText variant="display" center>
           {title}
         </AppText>

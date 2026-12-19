@@ -28,6 +28,20 @@ import { usePosePlayer } from './PandaRig';
 /** `full` = idle + fidgets + reactions; `blink` = only blinks (and face-only reactions); `none` = still. */
 export type PandaMotion = 'full' | 'blink' | 'none';
 
+/**
+ * Something the panda does once when its screen shows it (and again when `id` changes): a wave hello
+ * or a celebration.
+ */
+export type PandaCue = { act: 'wave' | 'cheer' | 'starEyes'; id: string };
+/** A speech bubble's text: the panda's mouth moves when it appears (once per `id`). */
+export type PandaSpeech = { text: string; id: string };
+
+/** Lets the screen finish sliding in before a cue plays, and before the first words. */
+const CUE_DELAY = 350;
+const SAY_DELAY = 500;
+/** How long the mouth moves for a line. */
+const talkMs = (text: string) => Math.min(2200, Math.max(700, text.length * 28));
+
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -50,6 +64,8 @@ function useVisible() {
  *
  * When `mood` changes, the panda acts it out once its screen is visible, `moodDelay` ms later:
  * draw it in the returned `mood`, which switches part way through that animation.
+ * `cue` (a wave or celebration) and `say` (a speech bubble) play once each, waiting for whatever
+ * is playing to finish.
  * Reduced motion keeps only the blinks, and a pat just changes the face for a moment.
  * Everything pauses while the screen isn't visible. `speed` < 1 slows it all (gallery).
  */
@@ -59,7 +75,17 @@ export function usePandaMotion({
   style = 'zen',
   speed = 1,
   moodDelay = 1500,
-}: { motion?: PandaMotion; mood?: PandaMood; style?: PandaStyle; speed?: number; moodDelay?: number } = {}) {
+  cue,
+  say,
+}: {
+  motion?: PandaMotion;
+  mood?: PandaMood;
+  style?: PandaStyle;
+  speed?: number;
+  moodDelay?: number;
+  cue?: PandaCue | null;
+  say?: PandaSpeech | null;
+} = {}) {
   const reduceMotion = useReducedMotion();
   const visible = useVisible();
   const level: PandaMotion = motion === 'full' && reduceMotion ? 'blink' : motion;
@@ -86,16 +112,33 @@ export function usePandaMotion({
     },
     [play, speed],
   );
+  /** Runs `act` after `delay` ms, or once the panda has finished what it's doing. Returns a cancel. */
+  const whenFree = useCallback((delay: number, act: () => void) => {
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => {
+      timer = setTimeout(() => {
+        const left = busyUntil.current - Date.now();
+        if (left > 0) wait(left + 50);
+        else act();
+      }, ms);
+    };
+    wait(delay);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!visible || level !== 'full' || mood === acted) return;
-    let timer = setTimeout(() => {
+    let swap: ReturnType<typeof setTimeout> | undefined;
+    const cancel = whenFree(moodDelay, () => {
       const { clip, swapAt } = MOOD_CHANGE[mood];
       perform(clip);
-      timer = setTimeout(() => setActed(mood), swapAt / speed);
-    }, moodDelay);
-    return () => clearTimeout(timer);
-  }, [visible, level, mood, acted, perform, speed, moodDelay]);
+      swap = setTimeout(() => setActed(mood), swapAt / speed);
+    });
+    return () => {
+      cancel();
+      clearTimeout(swap);
+    };
+  }, [visible, level, mood, acted, perform, whenFree, speed, moodDelay]);
 
   useEffect(() => {
     if (!visible || level === 'none') return;
@@ -141,6 +184,27 @@ export function usePandaMotion({
   const starEyes = useCallback(() => {
     if (moves.celebrates) react(STAR_EYES, STAR_FACE);
   }, [react, moves]);
+
+  // Cues and speech: once per id, and only while the screen shows.
+  const done = useRef(new Set<string>());
+  const cueAct = cue?.act;
+  const cueId = cue?.id;
+  useEffect(() => {
+    if (!visible || !cueAct || !cueId || done.current.has(cueId)) return;
+    return whenFree(CUE_DELAY, () => {
+      done.current.add(cueId);
+      ({ wave, cheer, starEyes })[cueAct]();
+    });
+  }, [visible, cueAct, cueId, whenFree, wave, cheer, starEyes]);
+  const sayId = say?.id;
+  const sayText = say?.text;
+  useEffect(() => {
+    if (!visible || !sayId || !sayText || done.current.has(sayId)) return;
+    return whenFree(SAY_DELAY, () => {
+      done.current.add(sayId);
+      talk(talkMs(sayText));
+    });
+  }, [visible, sayId, sayText, whenFree, talk]);
 
   return { pose, mood: shown, play, pat, wave, talk, cheer, starEyes, level };
 }

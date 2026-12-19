@@ -6,8 +6,8 @@ import { dayKey, total, type Wallet } from '@/features/economy/rules';
  *
  * - Style: the Brain share of Brain + Muscle Bamboo fed over the last 30 days. Neutral Bamboo (idle,
  *   Gems, bonuses) never changes the style.
- * - Mood: today's feeding. Nothing fed → proud; some extra time → full; a lot → grumpy (the
- *   style is hidden until tomorrow, so there's one grumpy image for every style).
+ * - Mood: today's feeding. Nothing fed → proud; some extra time → full; a lot → grumpy. The mood
+ *   never changes the style: a grumpy panda keeps its clothes (decided 2026-12-15).
  */
 
 export type PandaStyle = 'sage' | 'brainy' | 'zen' | 'sporty' | 'muscular';
@@ -62,11 +62,4 @@ export function moodOf(fedDays: Record<string, Wallet>, now: number): PandaMood 
 
 export function lookOf(fedDays: Record<string, Wallet>, now: number): PandaLook {
   return { style: styleOf(fedDays, now), mood: moodOf(fedDays, now) };
-}
-
-/** The image for a look: `proud_sage`, `full_zen`, …, or `grumpy` for every style. */
-export type PandaImageKey = `${'proud' | 'full'}_${PandaStyle}` | 'grumpy';
-
-export function imageKey(look: PandaLook): PandaImageKey {
-  return look.mood === 'grumpy' ? 'grumpy' : `${look.mood}_${look.style}`;
 }

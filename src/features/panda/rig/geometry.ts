@@ -10,6 +10,8 @@
 
 export const CANVAS = 512;
 export const MID = CANVAS / 2;
+/** The square of the canvas a round face badge shows: the head with its ears and any hat. */
+export const FACE_BOX = { x: 96, y: 10, d: 320 } as const;
 
 export type Pt = [number, number];
 

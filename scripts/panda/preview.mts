@@ -3,7 +3,7 @@
  * poses, so a look can be checked without the phone. Open the file in a browser, or screenshot it
  * with headless Chrome.
  *
- *   node scripts/panda/preview.mts [out.html]
+ *   npm run panda -- [out.html]
  *
  * Node runs the TypeScript directly; the hook below lets it find the app's extensionless imports.
  */
@@ -24,9 +24,11 @@ registerHooks({
   },
 });
 
-const { pandaSvg } = await import('../../src/features/panda/rig/toSvg.ts');
+const { pandaSvg, shapeSvg } = await import('../../src/features/panda/rig/toSvg.ts');
+const { FACE_BOX } = await import('../../src/features/panda/rig/geometry.ts');
+const { boundsOf } = await import('../../src/features/panda/rig/shapes.ts');
 const { REST } = await import('../../src/features/panda/rig/skeleton.ts');
-const { OUTFIT_IDS, outfitSlot } = await import('../../src/features/panda/rig/outfits.ts');
+const { OUTFIT_IDS, outfitById, outfitSlot } = await import('../../src/features/panda/rig/outfits.ts');
 const { CLIPS, MOOD_MOTION, forStyle, poseBase } = await import('../../src/features/panda/motion/clips.ts');
 const MOODS = ['proud', 'full', 'grumpy'] as const;
 const STYLES = ['zen', 'sage', 'brainy', 'sporty', 'muscular'] as const;
@@ -44,6 +46,15 @@ const poses: [string, Partial<Pose>][] = [
 const out = resolvePath(process.argv[2] ?? 'panda-preview.html');
 const cell = (label: string, svg: string) =>
   `<figure style="margin:0;flex:none;text-align:center">${svg}<figcaption>${label}</figcaption></figure>`;
+const badge = (mood: (typeof MOODS)[number], outfits: Record<string, string>) => {
+  const { x, y, d } = FACE_BOX;
+  const svg = pandaSvg(84, samplePose([], 0, poseBase(mood, 'zen')), { mood, style: 'zen', outfits, headOnly: true }, `${x} ${y} ${d} ${d}`);
+  return `<div style="width:84px;height:84px;border-radius:50%;overflow:hidden;background:#fff;margin:auto">${svg}</div>`;
+};
+const tile = (id: string) => {
+  const [x0, y0, x1, y1] = boundsOf(outfitById(id));
+  return `<svg width="84" height="84" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">${outfitById(id).map(shapeSvg).join('')}</svg>`;
+};
 const html =
   `<!doctype html><meta charset="utf-8"><body style="margin:16px;background:#FAF7F2;font:14px sans-serif;color:#1F2340">` +
   MOODS.map(
@@ -57,7 +68,13 @@ const html =
   `</div><div style="display:flex;gap:12px;align-items:end;margin-top:12px">` +
   cell('168', pandaSvg(168)) +
   cell('56', pandaSvg(56)) +
-  cell('face 120', pandaSvg(120, REST, undefined, '128 66 256 256')) +
+  `</div>` +
+  // round face badges (Toll screen), one per mood and per hat / glasses, and the items on their own (shop tiles)
+  `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">` +
+  MOODS.map((mood) => cell(mood, badge(mood, {}))).join('') +
+  OUTFIT_IDS.filter((id) => outfitSlot(id) !== 'neck').map((id) => cell(id, badge('proud', { [outfitSlot(id)!]: id }))).join('') +
+  `</div><div style="display:flex;gap:12px;flex-wrap:wrap">` +
+  OUTFIT_IDS.map((id) => cell(id, tile(id))).join('') +
   `</div>` +
   // every outfit on every mood × style
   OUTFIT_IDS.map(

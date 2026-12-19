@@ -274,10 +274,12 @@ type RigProps = {
   outfits?: Outfits;
   /** Draw the sparkles of celebrations (a panda-sized picture, so only where it celebrates). */
   sparkles?: boolean;
+  /** Only the head with its hat and glasses (round face badges). */
+  headOnly?: boolean;
 };
 
 /** Draws the panda in the pose held by `pose` (see `usePosePlayer` / `usePandaMotion`). */
-export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits, sparkles = false }: RigProps) {
+export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits, sparkles = false, headOnly = false }: RigProps) {
   const hat = outfitShapes(outfits, 'head');
   const glasses = outfitShapes(outfits, 'face');
   const neck = outfitShapes(outfits, 'neck');
@@ -290,6 +292,38 @@ export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits, s
   const browL = useMemo(() => browShapes(-1, mood), [mood]);
   const browR = useMemo(() => browShapes(1, mood), [mood]);
   const crossed = useMemo(() => crossedArmShapes(style), [style]);
+  const head = (
+    <Joint part="head" pose={pose} size={size}>
+      <Joint part="earL" pose={pose} size={size}>
+        <Static size={size} shapes={EAR_L} />
+      </Joint>
+      <Joint part="earR" pose={pose} size={size}>
+        <Static size={size} shapes={EAR_R} />
+      </Joint>
+      <Static size={size} shapes={FACE} />
+      <Joint part="browL" pose={pose} size={size}>
+        <Static size={size} shapes={browL} />
+      </Joint>
+      <Joint part="browR" pose={pose} size={size}>
+        <Static size={size} shapes={browR} />
+      </Joint>
+      <Swap pose={pose} size={size} channel="mouth" list={MOUTH_SHAPES} own={face.mouth} shapes={mouthShapes} />
+      <Joint part="eyes" pose={pose} size={size}>
+        <Swap pose={pose} size={size} channel="eyes" list={EYE_SHAPES} own={face.eyes} shapes={eyeShapes} />
+      </Joint>
+      {glasses.length > 0 && <Static size={size} shapes={glasses} />}
+      {!headOnly && <StarEyes pose={pose} size={size} />}
+      {hat.length > 0 && <Static size={size} shapes={hat} />}
+      {!headOnly && <Cloud pose={pose} size={size} />}
+    </Joint>
+  );
+  if (headOnly) {
+    return (
+      <View style={{ width: size, height: size }} pointerEvents="none">
+        {head}
+      </View>
+    );
+  }
   return (
     <View style={{ width: size, height: size }} pointerEvents="none">
       <Joint part="shadow" pose={pose} size={size}>
@@ -327,32 +361,20 @@ export function PandaRig({ size, pose, mood = 'proud', style = 'zen', outfits, s
               )}
             </>
           )}
-          <Joint part="head" pose={pose} size={size}>
-            <Joint part="earL" pose={pose} size={size}>
-              <Static size={size} shapes={EAR_L} />
-            </Joint>
-            <Joint part="earR" pose={pose} size={size}>
-              <Static size={size} shapes={EAR_R} />
-            </Joint>
-            <Static size={size} shapes={FACE} />
-            <Joint part="browL" pose={pose} size={size}>
-              <Static size={size} shapes={browL} />
-            </Joint>
-            <Joint part="browR" pose={pose} size={size}>
-              <Static size={size} shapes={browR} />
-            </Joint>
-            <Swap pose={pose} size={size} channel="mouth" list={MOUTH_SHAPES} own={face.mouth} shapes={mouthShapes} />
-            <Joint part="eyes" pose={pose} size={size}>
-              <Swap pose={pose} size={size} channel="eyes" list={EYE_SHAPES} own={face.eyes} shapes={eyeShapes} />
-            </Joint>
-            {glasses.length > 0 && <Static size={size} shapes={glasses} />}
-            <StarEyes pose={pose} size={size} />
-            {hat.length > 0 && <Static size={size} shapes={hat} />}
-            <Cloud pose={pose} size={size} />
-          </Joint>
+          {head}
         </Joint>
       </Joint>
     </View>
+  );
+}
+
+/** One drawing on its own, filling a square as big as it can (shop tiles for outfits). */
+export function Picture({ shapes, size }: { shapes: Shape[]; size: number }) {
+  const [x0, y0, x1, y1] = useMemo(() => boundsOf(shapes), [shapes]);
+  return (
+    <Svg width={size} height={size} viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}>
+      {drawAll(shapes)}
+    </Svg>
   );
 }
 

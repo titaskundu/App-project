@@ -1,12 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { dayKey, type Wallet } from '@/features/economy/rules';
-import { OUTFITS } from '@/features/shop/catalog';
 
-import { wornImage } from '../art';
-import { PANDA_ART } from '../art.generated';
 import { pandaLine, type LineContext } from '../lines';
-import { brainShare, imageKey, lastDays, lookOf, moodOf, styleOf } from '../look';
+import { brainShare, lastDays, lookOf, moodOf, styleOf } from '../look';
 
 const NOW = new Date(2026, 11, 11, 15, 0).getTime();
 const TODAY = dayKey(NOW);
@@ -57,11 +54,11 @@ describe('panda mood', () => {
     expect(moodOf({ [TODAY]: w(10, 10, 10) }, NOW)).toBe('grumpy');
   });
 
-  it('picks one image per look, and one grumpy image for every style', () => {
-    expect(imageKey(lookOf({}, NOW))).toBe('proud_zen');
-    expect(imageKey(lookOf({ [TODAY]: w(10, 0) }, NOW))).toBe('full_sage');
-    expect(imageKey({ style: 'sporty', mood: 'grumpy' })).toBe('grumpy');
-    expect(imageKey({ style: 'sage', mood: 'grumpy' })).toBe('grumpy');
+  it('keeps the style in every mood, grumpy included', () => {
+    expect(lookOf({}, NOW)).toEqual({ style: 'zen', mood: 'proud' });
+    expect(lookOf({ [TODAY]: w(10, 0) }, NOW)).toEqual({ style: 'sage', mood: 'full' });
+    expect(lookOf({ [TODAY]: w(40, 0) }, NOW)).toEqual({ style: 'sage', mood: 'grumpy' });
+    expect(lookOf({ [TODAY]: w(0, 40) }, NOW)).toEqual({ style: 'muscular', mood: 'grumpy' });
   });
 });
 
@@ -101,16 +98,4 @@ describe('panda lines', () => {
     expect(texts.size).toBeGreaterThan(1);
   });
 });
-
-describe('fitted outfits', () => {
-  it('has a layer for every outfit on every pose, inside the panda image', () => {
-    const poses = Object.keys(PANDA_ART) as (keyof typeof PANDA_ART)[];
-    expect(poses.length).toBe(11);
-    for (const item of OUTFITS)
-      for (const pose of poses) {
-        const img = wornImage(item.id, pose);
-        if (!img) throw new Error(`${item.id} has no layer for ${pose}: run npm run panda`);
-        expect(img.x >= 0 && img.y >= 0 && img.x + img.w <= 768 && img.y + img.h <= 768).toBe(true);
-      }
-  });
-});
+

@@ -68,7 +68,7 @@ export function shapeAt<T>(list: readonly T[], channel: number, own: T): T {
 export const STAR_PAINT = { fill: C.gold, stroke: C.line, strokeWidth: 5, strokeLinejoin: 'round' } as const;
 export const SPARKLE_PAINT = { fill: C.gold, stroke: C.goldDark, strokeWidth: 4, strokeLinejoin: 'round' } as const;
 
-export type Look = { mood: PandaMood; style: PandaStyle; outfits?: Outfits };
+export type Look = { mood: PandaMood; style: PandaStyle; outfits?: Outfits; headOnly?: boolean };
 export const DEFAULT_LOOK: Look = { mood: 'proud', style: 'zen' };
 
 /** How visible the huff cloud is (fades out at the end of its drift). */
@@ -96,6 +96,7 @@ export function pandaSvgBody(pose: Pose = REST, look: Look = DEFAULT_LOOK): stri
     (pose.star > 0 ? draw([path(starEyesPath(pose.star, pose.starRot), STAR_PAINT)]) : '') +
     draw(outfitShapes(outfits, 'head')) +
     (pose.cloud > 0 ? `<g opacity="${cloudOpacity(pose.cloud)}">${group('cloud', pose, draw(cloudShapes()))}</g>` : '');
+  if (look.headOnly) return group('head', pose, head);
   const arms = grumpy
     ? draw(crossedArmShapes(style))
     : draw(armShapes(-1, pose.armLsh, pose.armLel, pose.armLlen, style)) +
