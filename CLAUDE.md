@@ -73,7 +73,7 @@ Android-first Expo (SDK 58) app that blocks distracting apps past a daily limit.
 - Shapes: extra-rounded (radius ≥ 20 on cards and buttons, pill shapes for chips and progress bars).
 - Depth: solid darker bottom edge, no blurry shadows. Buttons drop into their edge when pressed (`ChunkyButton`).
 - Touch targets are at least 52px tall.
-- Mascot: original 3D-style red panda (brainy / athletic / zen versions).
+- Mascot: original red panda, **flat 2D** (decided 2026-12-15; drawn by Claude in code (react-native-svg + Reanimated) in 6c from an inspiration image the user provides; the outfit/mood/style rules in `docs/rive-panda-spec.md` still apply), drawn in the style of Duolingo's character cast (simple shapes, flat fills, big expressive eyes) with thin dark-brown outlines like the user's inspiration sheet (look approved 2026-12-17, plan in PLAN.md 6c) without copying any of their characters or their green. Grumpy keeps the style's clothes.
 - `stitch_ref/` holds the Stitch exports. They're reference for screen concepts and stats only, not exact visuals.
 
 ## Product decisions (don't change without asking)

@@ -58,7 +58,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "questions": "node --no-warnings scripts/questions/qs.mts",
-    "panda": "node scripts/panda/process.mjs"
+    "panda": "node scripts/panda/process.mjs",
+    "panda:preview": "node --no-warnings scripts/panda/preview.mts"
   },
   "private": true,
   "jest": {

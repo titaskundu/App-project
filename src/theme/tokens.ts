@@ -145,3 +145,35 @@ export const modeTones = {
 } as const;
 
 export type LimitKind = keyof typeof modeTones;
+
+/** The red panda's own colors (Phase 6c, drawn in code; look approved 2026-12-17). */
+export const pandaColors = {
+  fur: '#E0773A',
+  furDark: '#C65F2A',
+  cream: '#FFF1E0',
+  brown: '#6B3622',
+  line: '#4A2214', // outlines
+  eye: '#2E1A12',
+  iris: '#7A4528',
+  mouth: '#8E3324',
+  tongue: '#F08A7E',
+  white: '#FFFFFF',
+  shadow: '#1F2340',
+  // Costumes (Phase 6c), from the app's own colors
+  robe: '#FFF8EC',
+  indigo: colors.primary,
+  indigoDark: colors.primaryDark,
+  teal: colors.brain,
+  tealDark: colors.brainDark,
+  coral: colors.muscle,
+  coralDark: colors.muscleDark,
+  gold: colors.spark,
+  goldDark: colors.sparkDark,
+  leaf: colors.bamboo,
+  leafDark: colors.bambooDark,
+  // Outfits (Phase 6c step 4)
+  violet: colors.gem,
+  violetDark: colors.gemDark,
+  frame: '#7A4A2A', // round glasses
+  shade: '#2E1A12', // tinted lenses (see-through, so blinks still show)
+} as const;

@@ -327,7 +327,7 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
   4. Run the Facebook tab-label scan less often (e.g. every 4 s); ID lookups for Instagram/YouTube stay at 2 s.
   Measure again afterwards. Blocking behavior must not change; re-run the Phase 1.5 device checks.
 
-**Split (agreed 2026-12-11):** 6a panda → 6b Stats tab → 6c polish (onboarding + permissions, sounds/vibration, empty states, battery pass). Each part ends with a phone test and the user's review. No growth tiers for now (keep "Bamboo fed" as a number); add later.
+**Split (agreed 2026-12-11, changed 2026-12-15):** 6a panda → 6b Stats tab → **6c new 2D panda drawn in code** → 6d polish (onboarding + permissions, sounds/vibration, empty states, battery pass). Each part ends with a phone test and the user's review. No growth tiers for now (keep "Bamboo fed" as a number); add later.
 
 #### 6a build plan (agreed 2026-12-11; code built 2026-12-11 on branch `phase-6a` ; all Gemini art done (11 poses, 7 blinks, 12 outfits); outfit migration pushed 2026-12-11; phone test passed (breathing, pat squint + line, try-on, Bamboo purchase of the beanie, Home + Toll face badge); 2026-12-14: outfits are now fitted to the panda (ears, chin and hands in front, shadows; scripts/panda/wear.mjs) and checked on the phone with the release build; approved by the user and merged 2026-12-14. 2026-12-11: the user chose animated images over a 3D model: breathing, wiggle, blinks from eyes-closed copies; every pose has its own expression)
 - **Art: AI 3D-style images made by the user in Gemini** (they have Gemini Pro; it's good at keeping one character consistent when given a reference image). I write the prompts in `docs/panda-prompts.md`: a master reference first, then every other image is made from it. Each image: flat chroma-green background (no green objects on the panda), same framing, square.
@@ -365,6 +365,124 @@ Replaces Sparks, Time Passes, the shared daily cap and banked minutes. All numbe
 **Tests:** pure and unit-tested: baseline, reclaimed, day and week grouping (daylight saving, midnight), heatmap shades, web graph points (both modes), week-against-week grouping, coach rules, recap. Then a phone test (with and without Usage access, offline, backup restore), finishing with the release build installed.
 **Not in 6b:** friends, AI coach tips, notifications, anything sold for Gems.
 **Done when:** Home and Stats show real numbers from the user's own phone, and everything except the one-time history fill works offline.
+
+#### 6c build plan: the panda, redrawn in 2D in code (approved 2026-12-17; building on branch `phase-6c`)
+Why: the 6a panda was AI images with outfits pasted on, and Rive would need someone to draw it in Rive's editor. On 2026-12-15 the user chose a **flat 2D panda that Claude draws and animates in code**. Its look is based on the user's inspiration sheet (a cartoon red panda: standing, big shiny brown eyes, slanted cream eyebrow spots, cream muzzle with a "w" smile, fluffy cream cheeks, dark-brown limbs and belly, striped tail, thin dark-brown outlines). The **neutral look was approved on 2026-12-17** from the sketch on the phone (`src/app/panda-sketch.tsx`, temporary). Rive was tested on the phone and works, but it isn't used; its packages were removed again.
+
+**What stays the same:** how the panda is chosen (`look.ts`: style from the last 30 days of Brain/Muscle Bamboo, mood from today's feeding), its lines (`lines.ts`), the 12 outfit ids, prices and owners (shop, server, backups: nothing changes there), and the component API every screen uses (`Panda`, `PandaFace`, `TappablePanda`, `usePanda`). So Home, Shop, try-on, Toll, Stats, Interests, Welcome, Setup and the share picture switch over without screen changes. **No native code changes, so no new app build is needed**: everything is checked live on the phone.
+
+**How it's built**
+- `features/panda/drawing/`: the panda as **pure data**: shapes (paths, circles, colors) per part: tail, body, head, face, and one set per mood, style costume and outfit. No React in it, so the same data drives the app and a computer preview, and Jest can check it.
+- **A rig, like a puppet** (changed 2026-12-17: the user wants detailed animations with arms and legs moving, not the whole panda bouncing as one piece). Each part is its own `react-native-svg` drawing inside a Reanimated view, turning around a fixed joint:
+  - **root**: the whole panda, pivot between the feet (jumps, squash and stretch)
+  - **body**: pivot at the hips (breathing, leaning)
+  - **head**: pivot at the neck (tilt, nod, turn), and inside it:
+    - **ears**: each turns at its base (twitch, flop)
+    - **eyes**: pupils that can look around, eyelids for blinks and sleepy eyes, and shape swaps such as `^ ^`, stars or closed
+    - **brows**: raise or lower
+    - **mouth**: a set of shapes: smile, open, "o", yawn, grin, pout, talk
+  - **left and right arm**: each in two pieces, upper arm turning at the shoulder and forearm + paw at the elbow, so a wave, a fist pump or crossed arms bend naturally
+  - **left and right leg**: turning at the hips, with feet that can kick, tuck and tap
+  - **tail**: in 3 pieces from base to tip, so a swish ripples down it instead of swinging stiffly
+
+  All movement runs on the UI thread, with no React re-render per frame. Outfits and props live in the part they belong to: hats and glasses in the head, neck items in the body, the book or dumbbell in a paw. That way they **always move with the panda** and can never look pasted on. Hats have a back piece behind the ears and a front piece in front.
+- **Animations are data**: each one is a list of keyframes per part (`features/panda/motion/`), made of time, angle, position and squash, played by one small player. They're pure, so Jest checks them: every track fits the animation's length, every animation **ends in the rest pose** (so the panda can't get stuck mid-move), and only joints that exist are used.
+- Every pose and expression looks right on its **first frame**: no animation is ever needed to make the panda visible (Samsung pauses animations in the background).
+- `PandaFace` (round badges) draws only the head layer instead of cropping a full image.
+- Shop tiles for outfits use the same vector drawings of each item on its own.
+- **Preview tool** `npm run panda` (replaces the old image script): writes one picture sheet with every mood × style and every outfit, so the whole set can be checked on the computer in one look. A debug-only **gallery screen** on the phone shows the same with switches and animation buttons.
+
+**Moods** (from today's feeding, same rules as now)
+- **proud** (nothing bought today): the approved sketch. Upright, open smile, bright eyes.
+- **full** (some extra time): sleepy. Half-closed curved eyelids, a small content smile, a rounder belly, slightly slouched; a yawn now and then.
+- **grumpy** (3 tolls or more): arms crossed, puffed cheeks, a pout, lowered brows. **Keeps the style's clothes** (decided 2026-12-15).
+
+**Styles** (body only, so head, face and neck stay free for outfits; first ideas, shown as sketches for approval before they're final)
+- **sage**: a cream and indigo robe with a sash, holding a small scroll.
+- **brainy**: an indigo cardigan, holding a book with a teal cover.
+- **zen** (also the start look): the plain panda, a small bamboo leaf in one paw.
+- **sporty**: a coral hoodie, white sneakers, a gold water bottle.
+- **muscular**: a coral tank top, rounder arms, a small gold dumbbell.
+
+**Outfits:** the 12 existing items redrawn as vectors in the same style (beanie, coral cap, wizard hat, crown; round glasses, monocle, star and heart shades with see-through lenses so blinks show; coral scarf, polka bow tie, gold bandana, gold medal). Props held in front of the chest (book, dumbbell, crossed arms) are drawn in front of neck items. Every outfit must look right with all 15 mood × style combinations.
+
+**Animations** (detailed, changed 2026-12-17). Classic cartoon rules throughout:
+- **Anticipation:** a small move the other way first.
+- **Squash and stretch.**
+- **Follow-through:** ears and tail arrive 60–120 ms after the head and body, then settle.
+- **Arcs and ease in/out:** nothing moves linearly.
+- **Overshoot and settle.**
+
+Timings below are starting points, tuned on the phone.
+
+*Idle, different per mood (always running):*
+- **proud**:
+  - breathing every 3.5 s: the body stretches slightly from the hips, the head bobs a little behind it, and the arms swing 2°
+  - the tail sways gently, the ripple running from base to tip
+  - a blink every 3–6 s, sometimes a double blink
+  - every 6–10 s the eyes glance left or right and come back
+- **full** (sleepy):
+  - slow breathing (5 s), heavy half-closed eyelids, slouched
+  - every 10–15 s it **dozes off**: the head sinks slowly, the eyes close, then it jerks awake with the ears popping up and a quick blink
+  - sometimes a **big yawn**: the mouth opens wide, eyes squeeze shut, both arms stretch up, then it settles back with a belly pat
+- **grumpy**:
+  - arms crossed
+  - a **foot tap** (one foot taps 3 times)
+  - a **huff**: the cheeks puff and a small cloud puffs out
+  - it looks away, then glances back sideways
+  - sharp tail flicks
+
+*Fidgets* (proud and full, every 8–14 s, one at random): an ear twitch (one ear flicks twice), a head tilt with a curious look, a paw scratching behind the ear, a tail swish, a little weight shift from foot to foot.
+
+*Reactions:*
+- **Pat** (tap on Home, about 0.8 s): squash on the tap, then a stretch up with arms lifting and happy `^ ^` eyes and a grin. The ears flop back and spring up again. It settles with a small overshoot. The existing vibration and speech line stay.
+- **Talk:** while a speech bubble appears, the mouth flaps through 3–4 shapes and the head bobs gently.
+- **Wave hello** (first Home open of the day, and Welcome; about 1.8 s):
+  - it leans toward the wave, then the arm swings up past the head (shoulder about 140°)
+  - the forearm waves 3 times at the elbow, while the head tilts toward the paw with an open smile and the tail wags
+  - the arm drops back with a small overshoot
+
+*Celebrations*, like the inspiration sheet:
+- **Cheer jump** (a toll or practice set finished; about 1.5 s):
+  1. **Crouch:** the knees bend, the body squashes, arms swing down and back, eyes squeeze.
+  2. **Launch:** the body stretches and the panda rises; both arms swing up overhead with open paws, the legs tuck up with the feet kicking back, the eyes turn to `^ ^` and the mouth opens wide.
+  3. **Hang:** about 120 ms at the top while sparkles burst around it.
+  4. **Fall:** the legs reach down, the arms come down to shoulder height.
+  5. **Land:** a squash with the ears and tail bouncing on.
+  6. **Settle:** a tiny second hop, then a happy pose with a fist pump.
+- **Star eyes** (Gem streak card):
+  - the eyes swap to gold stars that spin in and grow (to 1.2×, then 1×), with sparkles twinkling
+  - one arm does two fist pumps while the panda bounces on its toes
+- **Mood changes** (a few seconds after coming back from a toll, instead of a hard cut):
+  - **to full:** a big yawn and a stretch, then it slumps into sleepy
+  - **to grumpy:** a huff, the arms snap into a cross, a stomp
+  - **back to proud** (a new day): a shake from the head down to the tail, then a pop into the upright pose
+
+*Later (6d, with sounds):* a trophy lift for a Brain level up, curling up asleep on a pillow for a rest day, a "you got this" thumbs-up on the Toll screen.
+
+*Always:*
+- The player **pauses when the screen isn't visible** or the app is in the background.
+- Reduced motion keeps only blinking, and reactions become instant pose changes.
+- `motion="none"` stays still (share picture).
+- The gallery screen can play every animation at **¼ speed**, so we can review it frame by frame.
+
+**Steps** (short look checks with the user on the phone between steps; the full review is at the end)
+1. Drawing module, the rig (every joint), the animation player, preview tool and gallery screen, with the approved proud look standing still. Check: it looks identical to the sketch.
+   - Status 2026-12-17: built (`features/panda/rig/`, `motion/`, `components/PandaRig.tsx`, dev route `panda-gallery`, `npm run panda:preview`). On the computer the rest pose matches the sketch pixel for pixel (3 of 262k pixels differ noticeably). Added during the build: the tail bends the sketch's own tapered outline (points weighted by how far along the tail they sit, stripes cut to its edges once, so nothing is clipped while it moves), and arms got a stretch channel (`armLlen`/`armRlen`), because a raised arm of the drawn length hides behind the big head. A first test clip (wave) is in. Phone look check passed 2026-12-17 (the user kept the stretchy wave).
+2. **Idle and reactions:** breathing, blinks, glances, fidgets, pat, talk, wave. **Check on the phone**, including the processor use on Home (measured like the Rive test); the rig must stay light.
+   - Status 2026-12-17: built (`motion/clips.ts`, `components/usePandaMotion.ts`). Proud idle, blinks (single/double; the eyes switch to a closed curve when nearly shut), glances, 5 fidgets (ear twitch, curious head tilt, paw scratch, tail swish, weight shift), pat, talk (`talkClip(ms)`), wave; eye/mouth shape swaps (`eyes`/`mouth` channels), brows; pauses when the screen isn't focused or the app is in the background; reduced motion = blinks only. Arms stay still in the idle (a moving arm is redrawn every frame).
+   - Performance findings on the phone (debug build): drawing every part on a full 512 canvas overflowed Android's bitmap cache (13 pandas in the gallery: ~5 fps, drawing thread ~95%). Each part is now a picture only as big as its box (tail and arms get fixed boxes covering their angle ranges, checked by a test), and shape swaps show/hide separate pictures: drawing thread ~16%, smooth. The idle runs at 30 fps (reactions at full rate). Main thread: the new rig ≈ 35% in the debug build, about the same as the old image panda (~40%, which never pauses, so it costs that on every screen). Debug builds exaggerate this a lot; the real number gets measured on a release build at the end of 6c. Reanimated's `ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS` flag would make transforms cheaper but needs a native build and can make taps on moved views get lost (sheets, cards), so it stays off.
+3. The full and grumpy moods with their own idles, and the 5 style costumes. **Look check.**
+   - Status 2026-12-17: built (`rig/costume.ts`, mood faces in `parts.ts`, `MOOD_BASE`/`MOOD_MOTION` in `clips.ts`). Each mood has a resting pose added under every animation (full: head lower, ears out, rounder body; grumpy: ears back, head turned), its own face (full: heavy-lidded with blush; grumpy: slanted lids, pout, angled brows), idle loop and fidget set: proud glances and fidgets every 8–14 s; full dozes off, yawns with a big stretch and pats its belly every 10–15 s; grumpy taps a foot, huffs a little cloud, looks away or flicks its tail every 6–10 s, keeps its arms crossed and won't wave. Each mood has its own pat reaction. Styles: zen (bamboo sprig), sage (robe, sash, scroll), brainy (cardigan, book), sporty (hoodie, sneakers, bottle), muscular (tank top, thicker arms, dumbbell). Grumpy keeps the clothes but puts the item away. The yawn and huff planned for step 5 are done here as mood fidgets; step 5 now covers the changes between moods.
+4. The 12 outfits, checked while animating. **Look check.**
+   - Status 2026-12-17: built (`rig/outfits.ts`, `outfits` prop on `PandaRig`, `Look.outfits` for the preview). Hats and glasses are drawn in the head after the face, so they turn, nod and squash with it; the ears stay behind and poke out beside the hat. Glasses are not in the eye part, so blinks don't squash them, and the lenses are see-through (blinks and happy eyes show). Neck items sit on the body under the chin, behind the held item and grumpy's crossed arms (which cover most of the medal). The scarf got cream stripes so it reads on the coral hoodie and tank top. Every shop outfit has a drawing in its slot (test against `OUTFITS`); the preview draws all 12 on all 15 looks. Phone check: wizard hat + round glasses + scarf through a pat, crown + heart shades + bandana on grumpy through a look-away.
+   - Zen meditates (user's request 2026-12-17, like the 6a zen image): it sits in a lotus pose on a round cream cushion with brown piping, knees out, soles up with toe beans; arms spread with plain brown paws resting on its knees (user's requests 2026-12-18: first version had the paws together in the lap; hand prints were tried and dropped so only the soles show toe beans). The cushion stays on the floor; the crossed legs are drawn on the body, so leg moves (foot tap) don't pull them apart. Its resting pose (`STYLE_BASE`, added to the mood's) reaches the arms out 2×. Moves written for a standing panda are converted for zen (`forStyle`): the arm leaves the knee, reaches where a standing panda's would, and comes back (wave, pat, scratch, yawn); a moved arm is converted as a whole, so a turning arm doesn't keep the long reach. A proud zen panda also stops to meditate now and then (`MEDITATE`: eyes closed, one slow deep breath). Arm length is capped at 2× when drawn.
+5. Celebrations and mood changes: cheer jump, star eyes, yawn, huff, shake. **Check on the phone.**
+6. Swap in everywhere and remove the old art: `assets/panda/` images, `art.ts`, `art.generated.ts`, `scripts/panda/process.mjs` and `wear.mjs`, `docs/panda-prompts.md`, and `pngjs` if nothing else uses it. Rewrite `docs/rive-panda-spec.md` as `docs/panda-spec.md`. Update CLAUDE.md.
+
+**Tests:** Jest: every mood × style × outfit combination builds without errors, every catalog outfit id has a drawing (and nothing extra), the new grumpy rule (keeps its style) in `look.ts`, mirrored shapes stay symmetric, and every animation fits its length, uses only real joints and ends in the rest pose. Phone: the gallery (every animation at full and ¼ speed), then every screen that shows the panda, the pat and the share picture.
+**Not in 6c:** onboarding, sounds and the battery pass (all 6d), growth tiers, new outfits, anything new for sale.
+**Done when:** every place in the app shows the new 2D panda with the right mood, style and outfits, it animates smoothly on the phone, and the old images and scripts are gone.
 
 ### After launch (not in v1)
 - **Strict Mode (optional, decided 2026-11-08):** uses Android Device Admin so the app's Force stop and Uninstall buttons are greyed out while it's on. Needs a Google Play policy check first. In v1, Force stop is handled by clearly showing "Blocking is off" on Home and in Settings.
